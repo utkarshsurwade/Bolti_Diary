@@ -61,3 +61,17 @@ def test_stt_with_key(monkeypatch):
 def test_status(monkeypatch):
     assert client(monkeypatch).get("/api/status").json()["sarvam"] is False
     assert client(monkeypatch, key="k").get("/api/status").json()["sarvam"] is True
+
+
+def test_recorded_clips_play_without_key(monkeypatch):
+    c = client(monkeypatch)
+    r = c.post("/api/turn", json={"input": {"kind": "start"}}).json()
+    url = r["parts"][0]["clip_url"]
+    assert url, "the greeting has a recorded clip"
+    audio = c.get(url)
+    assert audio.status_code == 200 and audio.headers["content-type"] == "audio/mpeg"
+
+
+def test_every_indexed_clip_exists():
+    for text, name in speech._INDEX.items():
+        assert (speech.AUDIO_DIR / name).is_file(), text

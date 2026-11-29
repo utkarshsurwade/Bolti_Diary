@@ -22,8 +22,8 @@ AUDIO_DIR = Path(__file__).parent / "static" / "audio"
 CACHE_DIR = Path(os.environ.get("CLIP_CACHE_DIR", Path(__file__).resolve().parent.parent / "cache"))
 TTS_URL = "https://api.sarvam.ai/text-to-speech"
 STT_URL = "https://api.sarvam.ai/speech-to-text"
-TTS_MODEL = os.environ.get("BULBUL_MODEL", "bulbul:v3")
-TTS_SPEAKER = os.environ.get("BULBUL_SPEAKER", "priya")
+TTS_MODEL = os.environ.get("BULBUL_MODEL", "bulbul:v4-flash")
+TTS_SPEAKER = os.environ.get("BULBUL_SPEAKER", "ritu_hi_medical")
 STT_MODEL = os.environ.get("SAARAS_MODEL", "saaras:v4")
 TIMEOUT = httpx.Timeout(20.0, connect=5.0)
 
