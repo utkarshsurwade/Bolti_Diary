@@ -22,40 +22,38 @@ Terms: **ASHA** = Accredited Social Health Activist, the village health worker. 
 ## 2. System overview
 
 ```mermaid
-flowchart LR
-  subgraph Phone["Phone browser (Chrome)"]
-    UI["app.js<br/>screens, mic button,<br/>local storage"]
-    WSR["Web Speech API<br/>recognition (hi-IN)"]
-    AUD["Audio player<br/>+ device voice fallback"]
+flowchart TB
+  subgraph phone [Phone browser]
+    ui[app.js: screens, mic, storage]
+    rec[Chrome speech recognition]
   end
 
-  subgraph Server["Python server (FastAPI, Docker)"]
-    API["main.py<br/>/api/turn /api/tts<br/>/api/stt /api/status"]
-    ENG["engine.py<br/>conversation state machine"]
-    PAR["parser.py"]
-    PPL["people.py"]
-    TRI["triage.py"]
-    BOOK["booking.py"]
-    FUP["followup.py"]
-    LINES["lines.py<br/>every spoken line"]
-    SPEECH["speech.py<br/>Sarvam client + clip cache"]
-    CLIPS[("static/audio<br/>recorded clips")]
+  subgraph server [Python server]
+    api[main.py: API]
+    engine[engine.py: conversation]
+    logic[Rule modules]
+    speech[speech.py: Sarvam and clips]
+    clips[(Recorded clips)]
   end
 
-  GOOGLE(["Google speech service<br/>(used by Chrome)"])
-  SAARAS(["Sarvam Saaras<br/>speech to text"])
-  BULBUL(["Sarvam Bulbul<br/>text to speech"])
+  subgraph outside [Outside services]
+    google([Google speech])
+    saaras([Sarvam Saaras])
+    bulbul([Sarvam Bulbul])
+  end
 
-  UI -- "what she said + state" --> API
-  API --> ENG
-  ENG --> PAR & PPL & TRI & BOOK & FUP & LINES
-  API -- "reply text, clip URL,<br/>screen, new state" --> UI
-  UI --> WSR --> GOOGLE
-  UI -- "audio (optional)" --> API --> SPEECH --> SAARAS
-  AUD -- "GET clip" --> API
-  SPEECH --> CLIPS
-  SPEECH -. "only for lines with no clip,<br/>only when a key is set" .-> BULBUL
+  ui --- rec
+  rec --> google
+  ui <-->|each turn and each clip| api
+  api --> engine
+  engine --> logic
+  api --> speech
+  speech --> clips
+  speech -.->|key set| saaras
+  speech -.->|key set| bulbul
 ```
+
+"Rule modules" stands for `parser.py`, `people.py`, `triage.py`, `booking.py`, `followup.py` and `lines.py`; section 3 describes each. The browser plays clips itself and falls back to the device's voice.
 
 Two rules hold everywhere:
 
@@ -101,21 +99,21 @@ Two rules hold everywhere:
 ```mermaid
 sequenceDiagram
   participant A as ASHA
-  participant B as Browser (app.js)
+  participant B as Browser
   participant G as Chrome recognition
-  participant S as Server (/api/turn)
-  participant C as Clips (/api/tts)
+  participant S as Server turn API
+  participant C as Server clip API
 
   A->>B: taps the mic and speaks
-  B->>G: audio stream (hi-IN)
-  G-->>B: transcript, e.g. "सुनीता देवी, सातवां महीना, बीपी 140 बाय 90 …"
-  B->>S: POST {transcript, state, now}
-  S->>S: parse → match person → validate → next state
-  S-->>B: {say, clip_url, screen, state, listen}
-  B->>C: GET clip_url
-  C-->>B: MP3 (recorded, cached or freshly generated)
+  B->>G: audio stream, hi-IN
+  G-->>B: transcript in Devanagari
+  B->>S: POST transcript, state and time
+  S->>S: parse, match person, validate, next state
+  S-->>B: line to say, clip URL, screen, new state
+  B->>C: GET clip
+  C-->>B: MP3, recorded or cached or generated
   B->>A: plays the read-back and shows it on screen
-  Note over B: the mic reopens only after playback ends,<br/>so the app never hears itself
+  Note over B: mic reopens only after playback ends
 ```
 
 When a Sarvam key is set and Saaras is enabled, the browser records the audio itself and posts it to `/api/stt` instead of using Chrome's recognition. Everything after the transcript is the same.
@@ -124,39 +122,37 @@ When a Sarvam key is set and Saaras is enabled, the browser records the audio it
 
 `engine.py` keeps the conversation in an explicit state. Every transition is a pure function, so tests can replay a whole visit without a browser.
 
+A visit:
+
 ```mermaid
 stateDiagram-v2
-  [*] --> Home
-  Home --> Capture: mic tapped
-  Home --> DueList: "aaj ki list"
-  Home --> Change: "appointment … kar do / cancel karo"
-
-  Capture --> Clarify: name missing, two matches,<br/>value out of range, unclear audio
-  Clarify --> Capture: answer received
-  Capture --> Confirm: fields extracted
-
-  Confirm --> Confirm: correction ("nahi, BP 150 by 90")
-  Confirm --> Home: "rehne do" (discard)
-  Confirm --> Saved: "haan"
-
+  [*] --> Capture
+  Capture --> Clarify: something missing or unclear
+  Clarify --> Capture: answer
+  Capture --> Confirm: fields found
+  Confirm --> Confirm: correction
+  Confirm --> Discarded: rehne do
+  Confirm --> Saved: haan
   Saved --> Check: pregnant woman or child under 5
-  Saved --> Home: everyone else (record only)
-
-  Check --> Check: next question that can change the result
-  Check --> Result
-
+  Saved --> Done: anyone else
+  Check --> Check: next question
+  Check --> Result: no more questions
   Result --> Route: red
   Result --> Book: yellow
-  Result --> Home: green (recheck added to due list)
-
+  Result --> Done: green
   Route --> Book: transport answered
-  Book --> Booked: slot chosen
-  Booked --> Home: token and slip ready
-
-  DueList --> Recheck: recheck or missed appointment due
-  Recheck --> Check: visited?, vitals, tablets
-  Change --> Home: booking moved or cancelled
+  Book --> Done: slot chosen
+  Discarded --> [*]
+  Done --> [*]
 ```
+
+Every finished conversation returns to the home screen. From there she can also:
+
+| She says or taps | Path |
+|---|---|
+| "Aaj ki list" | The due list is read out. Picking a recheck or missed appointment asks whether the person went to the PHC, then the vitals and tablets, and then enters the diagram above at **Check**. |
+| "… ka appointment 11 baje kar do" or "… cancel karo" | The booking is moved or cancelled, the freed slot goes back to the pool, and the app confirms aloud. |
+| "Aaj ka saar" | The day summary and the "ANM ko batayein" list are read out. |
 
 Notes:
 
