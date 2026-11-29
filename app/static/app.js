@@ -11,6 +11,8 @@
   const STATE_KEY = "bolti.state.v1";
   const LOG_KEY = "bolti.log.v1";
   const OFFSET_KEY = "bolti.dayOffset";
+  const CLOCK_KEY = "bolti.demoClock";
+  const DEMO_HOUR = 9, DEMO_MINUTE = 30;   // demo clock: PHC open, so every case can book a slot
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const SECONDS_PER_CHAR_MIN = 0.03; // device voice faster than this skipped the line
   const REOPEN_DELAY_MS = 450;        // pause before the mic reopens, so it does not hear the app's own voice
@@ -40,6 +42,7 @@
   const S = {
     state: store.get(STATE_KEY, null),
     dayOffset: store.get(OFFSET_KEY, 0),
+    demoClock: store.get(CLOCK_KEY, true),
     log: store.get(LOG_KEY, []),
     busy: false,
     listening: false,
@@ -55,6 +58,7 @@
   // ---------------------------------------------------------------- time
   function nowISO() {
     const d = new Date(Date.now() + S.dayOffset * 86400000);
+    if (S.demoClock) d.setHours(DEMO_HOUR, DEMO_MINUTE, 0, 0);
     const pad = (n) => String(Math.floor(Math.abs(n))).padStart(2, "0");
     const off = -d.getTimezoneOffset();
     const sign = off >= 0 ? "+" : "-";
@@ -87,6 +91,7 @@
     }
     S.state = data.state;
     store.set(STATE_KEY, S.state);
+    showPeople();
     if (text) addLog(kind, text, data.say);
     render(data.screen, data.say, data.say_en);
     S.busy = false;
@@ -300,6 +305,7 @@
     level.hidden = !(screen.level && LEVEL_LABEL[screen.level]);
     level.textContent = LEVEL_LABEL[screen.level] || "";
     $("title").textContent = screen.title || (screen.kind === "home" ? "New visit" : "");
+    $("note").textContent = screen.note || "";
     $("say").textContent = say || "";
     $("say-en").textContent = sayEn || "";
     const rows = $("rows");
@@ -429,31 +435,114 @@
   }
 
   // ---------------------------------------------------------------- demo mode
-  // Sentences in Hinglish (Latin script) so anyone can read them; the parser reads Devanagari too.
+  // Each case is a numbered script: tap the steps in order. The sentence is what the ASHA
+  // says (Hinglish, so anyone can read it); the grey line is its English meaning.
   const DEMO = [
-    ["Case A: pregnant woman, high BP", [
-      "Sunita Devi, saatvaan mahina, BP 140 by 90, pairon mein soojan, iron ki goli khatam",
-      "Nahi, BP 150 by 90", "Haan", "Teen baje"]],
-    ["Case B: child with fever", ["Chhotu ko teen din se bukhar hai, khansi bhi hai", "Haan", "Nahi", "Das baje"]],
-    ["Case C: next morning (tap 'Next day' first)", ["Aaj ki list", "Nahi", "145 by 92", "Do baje",
-      "Chhotu ka appointment 11 baje kar do", "Chhotu ka appointment cancel karo", "Aaj ka saar"]],
-    ["Messy input", ["Sunita, Rampur, BP 130 by 80", "Sunita Devi, BP 410 by 90",
-      "Mohan ka beta, Penta do ka teeka laga", "रामकली, पांचवां महीना, बीपी 120 बाय 80", "Rehne do"]],
+    {
+      title: "Case A: pregnant woman with high BP",
+      about: "Shows the read-back, correcting a number by voice, the red result with 102/108 buttons, booking and the slip.",
+      steps: [
+        ["Sunita Devi, saatvaan mahina, BP 140 by 90, pairon mein soojan, iron ki goli khatam",
+          "Sunita Devi, 7th month, BP 140/90, swollen feet, iron tablets finished"],
+        ["Nahi, BP 150 by 90", "No, the BP is 150/90 (corrects one value)"],
+        ["Haan", "Yes, that's right (saves the visit; the check says PHC today)"],
+        ["Haan", "Yes, we need a vehicle (answers “gaadi chahiye?”)"],
+        ["Das baje", "At 10 o'clock: the first time offered (or tap a time button)"],
+      ],
+    },
+    {
+      title: "Case B: child with fever",
+      about: "Shows the danger-sign questions, a yellow result and booking for tomorrow morning.",
+      steps: [
+        ["Chhotu ko teen din se bukhar hai, khansi bhi hai", "Chhotu has had fever for three days, and a cough"],
+        ["Haan", "Yes, that's right"],
+        ["Haan", "Yes, the child is taking milk or food"],
+        ["Nahi", "No, breathing is not fast"],
+        ["Nahi", "No fits, not very sleepy"],
+        ["Das baje", "At 10 o'clock tomorrow (or tap a time button)"],
+        ["Haan", "Yes, we need a vehicle"],
+      ],
+    },
+    {
+      title: "Case C: next morning",
+      about: "Run A and B first, then tap “Next day” below. Shows the due list, a recheck, the ANM list, moving and cancelling by voice, and the day summary.",
+      steps: [
+        ["Aaj ki list", "Read me today's list"],
+        ["Haan", "Yes, start with Sunita Devi"],
+        ["Nahi", "No, she did not go to the PHC yesterday"],
+        ["145 by 92", "Her BP is 145/92"],
+        ["Haan", "Yes, that's right"],
+        ["Haan", "Yes, she takes her tablets daily"],
+        ["Haan", "Yes, find a time today"],
+        ["Das baje", "At 10 o'clock: the first time offered (or tap a time button)"],
+        ["Haan", "Yes, we need a vehicle"],
+        ["Chhotu ka appointment 11 baje kar do", "Move Chhotu's appointment to 11 o'clock"],
+        ["Chhotu ka appointment cancel karo", "Cancel Chhotu's appointment"],
+        ["Haan", "Yes, cancel it"],
+        ["Aaj ka saar", "Give me today's summary"],
+      ],
+    },
+    {
+      title: "Messy input",
+      about: "Each one works on its own, from the home screen.",
+      steps: [
+        ["Sunita, Rampur, BP 130 by 80", "Two Sunitas live in Rampur, so the app asks which one"],
+        ["Sunita Kumari", "Picks Sunita Kumari (answer to the question above)"],
+        ["Sunita Devi, BP 410 by 90", "An impossible BP: the app asks for it again"],
+        ["Mohan ka beta, Penta do ka teeka laga", "Mohan's son got his Penta 2 vaccine (found through the father's name)"],
+        ["रामकली, पांचवां महीना, बीपी 120 बाय 80", "Ramkali, not in the list, 5th month, BP 120/80 (typed in Devanagari): offers to add her"],
+        ["Rehne do", "Never mind: drops the visit that is not saved yet"],
+      ],
+    },
   ];
 
   function buildChips() {
     const box = $("chips");
-    for (const [head, items] of DEMO) {
-      box.append(el("div", { class: "chip-head" }, head));
-      for (const t of items) box.append(el("button", { type: "button", onclick: () => send("typed", t) }, t));
+    for (const c of DEMO) {
+      const sec = el("section", { class: "case" });
+      sec.append(el("h3", {}, c.title), el("p", { class: "case-about" }, c.about));
+      const ol = el("ol", { class: "steps" });
+      for (const [said, meaning] of c.steps) {
+        const b = el("button", { type: "button", onclick: () => send("typed", said) });
+        b.append(el("span", { class: "step-said", lang: "hi-Latn" }, said), el("span", { class: "step-en" }, meaning));
+        const li = el("li");
+        li.append(b);
+        ol.append(li);
+      }
+      sec.append(ol);
+      box.append(sec);
     }
+  }
+
+  const GROUP_EN = { pregnant: "Pregnant", child: "Child under 5", other: "Adult" };
+  const RELATION_EN = { pati: "husband", maa: "mother", pita: "father" };
+
+  function showPeople() {
+    const box = $("people");
+    const list = (S.state && S.state.db && S.state.db.people) || [];
+    box.replaceChildren();
+    if (!list.length) { box.append(el("p", { class: "case-about" }, "The list appears after the app first loads.")); return; }
+    const table = el("table", { class: "people" });
+    const head = el("tr");
+    for (const h of ["Name", "Village", "Who", "Family"]) head.append(el("th", {}, h));
+    table.append(head);
+    for (const p of list) {
+      const tr = el("tr");
+      let who = GROUP_EN[p.group] || p.group;
+      if (p.group === "pregnant" && p.month) who += `, month ${p.month}`;
+      const family = p.relative ? `${RELATION_EN[p.relation] || ""} ${p.relative}`.trim() : "";
+      tr.append(el("td", {}, p.name), el("td", {}, p.village || ""), el("td", {}, who), el("td", {}, family));
+      table.append(tr);
+    }
+    box.append(table);
   }
 
   function showDay() {
     const d = new Date(Date.now() + S.dayOffset * 86400000);
-    $("day-label").textContent = S.dayOffset ?
-      `App date: ${d.toLocaleDateString("en-IN", { day: "numeric", month: "short" })} (+${S.dayOffset} day${S.dayOffset > 1 ? "s" : ""})` :
-      "App date: today";
+    const date = d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+    const time = S.demoClock ? "9:30 am (demo clock)" : "real time";
+    $("day-label").textContent = `App time: ${date}${S.dayOffset ? ` (+${S.dayOffset} day${S.dayOffset > 1 ? "s" : ""})` : ""}, ${time}`;
+    $("demo-clock").checked = S.demoClock;
   }
 
   // ---------------------------------------------------------------- start
@@ -502,12 +591,16 @@
       send("reset", "");
     });
     $("copy-log").addEventListener("click", () => copy(JSON.stringify(S.log, null, 1)));
+    $("demo-clock").addEventListener("change", (e) => {
+      S.demoClock = e.target.checked; store.set(CLOCK_KEY, S.demoClock); showDay(); send("home", "");
+    });
   }
 
   wire();
   buildChips();
   showDay();
   showLog();
+  showPeople();
   setMic();
   loadStatus();
   send("start", "");

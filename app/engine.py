@@ -165,6 +165,9 @@ def starts_new_visit(t: Turn, text: str) -> bool:
 def finish(t: Turn) -> dict:
     if t.screen.get("kind") == "home":
         t.screen = home_screen(t)
+    p = t.person()
+    if p and t.screen.get("title"):
+        t.screen["note"] = lines.person_note_en(p, t.today)
     t.s["last_screen"] = t.screen
     return t.reply()
 

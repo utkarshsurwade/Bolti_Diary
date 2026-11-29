@@ -23,6 +23,7 @@
     <section id="card" class="card" aria-live="polite">
       <div id="level" class="level" hidden></div>
       <h1 id="title" class="title"></h1>
+      <p id="note" class="note"></p>
       <p id="say" class="say" lang="hi">…</p>
       <p id="say-en" class="say-en">Loading…</p>
       <ul id="rows" class="rows"></ul>
@@ -52,13 +53,23 @@
 
     <details id="demo" class="demo">
       <summary>Demo mode and testing</summary>
-      <p class="demo-note">No microphone? Tap these sentences to run the whole flow. Each one is sent as if the ASHA had said it.</p>
-      <div class="chips" id="chips"></div>
+      <p class="demo-note">No microphone? Tap the steps of a case in order. Each step is sent as if the ASHA had said it; the grey line is what it means in English. You can also say the same sentences into the mic.</p>
       <div class="demo-row">
         <span id="day-label" class="day-label"></span>
+      </div>
+      <div class="demo-row">
+        <label class="toggle"><input type="checkbox" id="demo-clock"> Demo clock at 9:30 am (so the PHC is open)</label>
+      </div>
+      <div class="demo-row">
         <button type="button" id="next-day" class="ghost">Next day →</button>
         <button type="button" id="today" class="ghost">Back to today</button>
       </div>
+      <div id="chips"></div>
+      <details class="people-box">
+        <summary>The 12 sample people in the ASHA's list</summary>
+        <p class="case-about">The app fills in the village and family from this list, so the ASHA only has to say the name. All of them are made up.</p>
+        <div id="people"></div>
+      </details>
       <div class="demo-row">
         <button type="button" id="reset" class="ghost danger">Clear all data</button>
         <label class="toggle"><input type="checkbox" id="use-saaras"> Use Sarvam speech recognition</label>

@@ -67,7 +67,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 .card.green { background: var(--green-bg); border-color: var(--green); }
 .card.green .level { background: var(--green); }
 
-.title { font-size: 1.1rem; margin: 0 0 6px; color: var(--muted); font-weight: 600; }
+.title { font-size: 1.1rem; margin: 0 0 2px; color: var(--muted); font-weight: 600; }
+.note { font-size: 0.8rem; color: var(--muted); margin: 0 0 8px; }
+.note:empty { display: none; }
 .say { font-size: 1.3rem; font-weight: 600; margin: 0 0 4px; }
 .say-en { font-size: 1rem; color: var(--muted); margin: 0 0 12px; }
 .say-en:empty { display: none; }
@@ -155,6 +157,23 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 .demo { margin-top: 18px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 4px 12px 12px; }
 .demo summary { min-height: 48px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
 .demo-note { font-size: 0.85rem; color: var(--muted); margin: 0 0 8px; }
+.case { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 12px; }
+.case h3 { font-size: 0.95rem; margin: 0 0 2px; }
+.case-about { font-size: 0.8rem; color: var(--muted); margin: 0 0 8px; }
+.steps { margin: 0; padding-inline-start: 1.6em; display: grid; gap: 6px; }
+.steps li::marker { color: var(--muted); font-size: 0.8rem; font-weight: 700; }
+.steps button {
+  width: 100%; text-align: start; border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+  border-radius: 10px; min-height: 44px; padding: 6px 12px; cursor: pointer; display: flex; flex-direction: column;
+}
+.steps button:hover { border-color: var(--brand); }
+.step-said { font-size: 0.85rem; font-weight: 600; }
+.step-en { font-size: 0.75rem; color: var(--muted); }
+.people-box { margin-top: 14px; }
+.people-box summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; font-size: 0.9rem; cursor: pointer; }
+.people { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+.people th, .people td { text-align: start; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.people th { color: var(--muted); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .chips button {
   border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 12px;

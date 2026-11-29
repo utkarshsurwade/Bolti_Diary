@@ -170,6 +170,32 @@ def name_place_en(p: dict) -> str:
     return f"{p['name']}, {p['village']}" if p.get("village") else p["name"]
 
 
+def age_en(dob: str, today: date) -> str:
+    born = date.fromisoformat(dob)
+    months = (today.year - born.year) * 12 + today.month - born.month - (today.day < born.day)
+    if months < 3:
+        weeks = (today - born).days // 7
+        return f"{weeks} weeks old"
+    if months < 24:
+        return f"{months} months old"
+    return f"{months // 12} years old"
+
+
+def person_note_en(p: dict, today: date) -> str:
+    """Where the app's details come from: her list of people, not the sentence she said."""
+    parts = ["New person, added today" if p.get("added") else "From your list"]
+    if p.get("village"):
+        parts.append(p["village"])
+    if p.get("relation") in RELATION_EN and p.get("relative"):
+        parts.append(f"{RELATION_EN[p['relation']]} {p['relative']}")
+    group = p.get("group")
+    if group == "pregnant":
+        parts.append(f"pregnant, {ordinal_en(p['month'])} month" if p.get("month") else "pregnant")
+    elif group == "child":
+        parts.append(f"child, {age_en(p['dob'], today)}" if p.get("dob") else "child under 5")
+    return " · ".join(parts)
+
+
 def ask_about(p: dict) -> Line:
     return Line(f"{display_name(p)} के बारे में क्या देखा? बोलिए।", f"What did you find for {p['name']}? Tell me.")
 
