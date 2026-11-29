@@ -46,6 +46,12 @@ def _recorded_index() -> dict:
 _INDEX = _recorded_index()
 
 
+def available(text: str) -> bool:
+    """Whether /api/tts can answer for this line: a clip exists, or live Bulbul is possible."""
+    name = _INDEX.get(text)
+    return bool(key()) or bool(name and (AUDIO_DIR / name).is_file()) or (CACHE_DIR / f"{clip_id(text)}.mp3").is_file()
+
+
 def recorded(text: str) -> bytes | None:
     name = _INDEX.get(text)
     if name:

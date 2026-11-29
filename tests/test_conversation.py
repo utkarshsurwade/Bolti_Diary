@@ -162,7 +162,16 @@ def test_after_hours_red_gets_emergency_token(v):
     v.say("Sunita Devi, BP 160 by 100", late)
     v.say("haan", late)
     said = v.say("nahi", late)
-    assert "इमरजेंसी टोकन" in said and v.step == "home"
+    assert "इमरजेंसी टोकन" in said and "108 का बटन" in said and v.step == "home"
+
+
+def test_after_hours_red_with_ride_does_not_ask_for_108(v):
+    late = DAY1.replace(hour=18)
+    v.say("Sunita Devi, BP 160 by 100", late)
+    v.say("haan", late)
+    said = v.say("haan", late)
+    assert said.startswith("102 का बटन") and "108" not in said
+    assert v.db["appointments"][0]["transport"] == "102"
 
 
 def test_state_from_an_old_version_starts_fresh():

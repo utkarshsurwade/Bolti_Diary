@@ -75,8 +75,8 @@ def index() -> FileResponse:
 def api_turn(req: TurnRequest) -> dict:
     now = engine.parse_now(req.now)
     reply = engine.turn(req.state, req.input.model_dump(), now)
-    reply["parts"] = [{"text": t, "clip_url": clip_url(t)} for t in reply["parts"]]
-    reply["clip_url"] = clip_url(reply["say"]) if reply["say"] else None
+    # No clip and no key: send no URL, and the browser goes straight to the phone's voice.
+    reply["parts"] = [{"text": t, "clip_url": clip_url(t) if speech.available(t) else None} for t in reply["parts"]]
     return reply
 
 

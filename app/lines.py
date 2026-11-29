@@ -226,8 +226,9 @@ def booked(p: dict, appt_time: datetime, token: int, phc_hi: str, today: date, a
     return line + (" गाड़ी चाहिए?" if ask_transport else " पर्ची तैयार है।")
 
 
-def emergency(token: int, phc_hi: str) -> str:
-    return f"{phc_hi} अभी बंद है। इमरजेंसी टोकन {token}, अभी के लिए। 108 का बटन दबाइए और तुरंत ले जाइए।"
+def emergency(token: int, phc_hi: str, call: bool) -> str:
+    line = f"{phc_hi} अभी बंद है। इमरजेंसी टोकन {token}, अभी के लिए।"
+    return line + (" 108 का बटन दबाइए और तुरंत ले जाइए।" if call else " तुरंत ले जाइए।")
 
 
 def went_question(p: dict) -> str:

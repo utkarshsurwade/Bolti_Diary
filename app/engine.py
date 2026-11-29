@@ -619,9 +619,10 @@ def offer(t: Turn, level: str) -> None:
     if not slots and level == "red":
         appt = booking.book(t.db["appointments"], p, t.now, "red", t.ctx.get("reasons", []),
                             t.ctx.get("visit_id"), t.now, emergency=True)
-        appt["transport"] = "108"
+        has_ride = t.ctx.get("transport") == "102"
+        appt["transport"] = "102" if has_ride else "108"
         followup.link_appointment(t.db, p["id"], appt["id"])
-        t.say(lines.emergency(appt["token"], booking.phc_hi(phc)))
+        t.say(lines.emergency(appt["token"], booking.phc_hi(phc), call=not has_ride))
         t.screen = slip_screen(t, p, appt)
         t.screen["call"] = True
         return t.home(t.screen)

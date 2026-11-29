@@ -19,8 +19,14 @@ def test_turn_without_key(monkeypatch):
     r = c.post("/api/turn", json={"input": {"kind": "speech", "text": "Sunita Devi, BP 150 by 90"},
                                   "now": "2026-11-30T11:00:00+05:30"}).json()
     assert r["say"] == "सुनीता देवी, रामपुर। बीपी 150 बाय 90। सही है?"
-    assert r["parts"][0]["clip_url"].startswith("/api/tts?text=")
+    assert r["parts"][0]["clip_url"] is None  # no clip, no key: the phone's voice speaks it
     assert r["state"]["step"] == "confirm"
+
+
+def test_turn_with_key_offers_clip_url(monkeypatch):
+    r = client(monkeypatch, key="k").post("/api/turn", json={"input": {"kind": "start"}}).json()
+    url = r["parts"][0]["clip_url"]
+    assert url.startswith("/api/tts?text=") and "sig=" in url
 
 
 def test_tts_rejects_unsigned_text(monkeypatch):
