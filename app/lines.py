@@ -183,7 +183,7 @@ def age_en(dob: str, today: date) -> str:
 
 def person_note_en(p: dict, today: date) -> str:
     """Where the app's details come from: her list of people, not the sentence she said."""
-    parts = ["New person, added today" if p.get("added") else "From your list"]
+    parts = ["New person, added today" if p.get("added") else "Found in the ASHA's list"]
     if p.get("village"):
         parts.append(p["village"])
     if p.get("relation") in RELATION_EN and p.get("relative"):

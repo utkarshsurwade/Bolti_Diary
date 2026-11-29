@@ -60,10 +60,10 @@ def case_b(v):
 
 def test_screen_says_where_the_village_comes_from(v):
     v.say("Sunita Devi, BP 150 by 90")
-    assert v.reply["screen"]["note"] == "From your list · Rampur · husband Ramesh · pregnant, 7th month"
+    assert v.reply["screen"]["note"] == "Found in the ASHA's list · Rampur · husband Ramesh · pregnant, 7th month"
     v2 = Visit()
     v2.say("Chhotu ko bukhar hai")
-    assert v2.reply["screen"]["note"].startswith("From your list · Sonpur · mother Ramvati · child, 2 years old")
+    assert v2.reply["screen"]["note"].startswith("Found in the ASHA's list · Sonpur · mother Ramvati · child, 2 years old")
 
 
 def test_case_a(v):

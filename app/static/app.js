@@ -295,7 +295,11 @@
   }
 
   // ---------------------------------------------------------------- screens
-  const LEVEL_LABEL = { red: "PHC today", yellow: "PHC within a day", green: "No danger signs now" };
+  const LEVEL_LABEL = {
+    red: "Urgent: go to the health centre (PHC) today",
+    yellow: "See the health centre (PHC) within a day",
+    green: "No danger signs now",
+  };
   const TAG = {
     red_recheck: ["t-red", "Recheck"], missed: ["t-red", "Missed"], today_appt: ["t-appt", "PHC today"],
     yellow_recheck: ["t-yellow", "Recheck"], green_recheck: ["t-yellow", "Check again"], vaccine: ["t-vaccine", "Vaccine"],
@@ -445,6 +449,7 @@
   const DEMO = [
     {
       title: "Case A: pregnant woman with high BP",
+      story: "The health worker visits Sunita, 7 months pregnant. Her blood pressure is high and her feet are swollen, a danger sign. The app spots it, says she must see a doctor today, offers the free ambulance and books her a slot.",
       about: "Shows the read-back, correcting a number by voice, the red result with 102/108 buttons, booking and the slip.",
       steps: [
         ["Sunita Devi, saatvaan mahina, BP 140 by 90, pairon mein soojan, iron ki goli khatam",
@@ -457,6 +462,7 @@
     },
     {
       title: "Case B: child with fever",
+      story: "Two-year-old Chhotu has had fever and a cough for three days. The app asks three quick safety questions, finds no emergency, and books a doctor's visit for tomorrow morning.",
       about: "Shows the danger-sign questions, a yellow result and booking for tomorrow morning.",
       steps: [
         ["Chhotu ko teen din se bukhar hai, khansi bhi hai", "Chhotu has had fever for three days, and a cough"],
@@ -470,6 +476,7 @@
     },
     {
       title: "Case C: next morning",
+      story: "Next day the app reads out the health worker's to-do list. Sunita skipped her appointment and her BP is still high, so the app flags her to the supervisor (ANM) and books again. Then Chhotu's visit is moved and cancelled by voice.",
       nextDay: true,
       about: "Run A and B first, then tap “Go to the next day”. Shows the due list, a recheck, the ANM list, moving and cancelling by voice, and the day summary.",
       steps: [
@@ -490,6 +497,7 @@
     },
     {
       title: "Messy input",
+      story: "Real speech is messy: two women with the same name, a reading that cannot be right, a baby named only by the father, a new person, and changing your mind.",
       about: "Each one works on its own, from the home screen.",
       steps: [
         ["Sunita, Rampur, BP 130 by 80", "Two Sunitas live in Rampur, so the app asks which one"],
@@ -506,7 +514,7 @@
     const box = $("chips");
     for (const c of DEMO) {
       const sec = el("section", { class: "case" });
-      sec.append(el("h3", {}, c.title), el("p", { class: "case-about" }, c.about));
+      sec.append(el("h3", {}, c.title), el("p", { class: "case-story" }, c.story), el("p", { class: "case-about" }, c.about));
       if (c.nextDay) {
         sec.append(el("button", { type: "button", class: "ghost next-day-inline", onclick: () => $("next-day").click() },
           "Go to the next day →"));
@@ -620,6 +628,17 @@
   window.addEventListener("pointerdown", unlock, { once: true, capture: true });
   window.addEventListener("keydown", unlock, { once: true, capture: true });
   if (window.matchMedia("(min-width: 980px)").matches) $("demo").open = true;
+
+  // The intro explains the app to first-time visitors; it can be hidden and brought back.
+  const INTRO_KEY = "bolti.introHidden";
+  const setIntro = (hidden) => {
+    $("intro").hidden = hidden;
+    $("about-btn").hidden = !hidden;
+    store.set(INTRO_KEY, hidden);
+  };
+  setIntro(store.get(INTRO_KEY, false));
+  $("hide-intro").addEventListener("click", () => setIntro(true));
+  $("about-btn").addEventListener("click", () => { setIntro(false); window.scrollTo({ top: 0, behavior: "smooth" }); });
 
   wire();
   buildChips();

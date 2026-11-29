@@ -14,12 +14,45 @@
   <header class="top">
     <div class="brand">
       <span class="brand-name">Bolti Diary</span>
-      <span class="brand-sub">The diary that talks · <span lang="hi">दीदी बोले, डायरी लिखे</span></span>
+      <span class="brand-sub">A voice diary for village health workers · <span lang="hi">दीदी बोले, डायरी लिखे</span></span>
     </div>
-    <button id="home-btn" class="ghost" type="button">Home</button>
+    <div class="top-actions">
+      <button id="about-btn" class="ghost" type="button" hidden>About</button>
+      <button id="home-btn" class="ghost" type="button">Home</button>
+    </div>
   </header>
 
   <main class="layout">
+   <section id="intro" class="intro" aria-labelledby="intro-title">
+    <div class="intro-head">
+      <h1 id="intro-title">A talking diary for India's village health workers</h1>
+      <button type="button" id="hide-intro" class="ghost">Hide intro</button>
+    </div>
+    <div class="intro-grid">
+      <div>
+        <p class="intro-lead">In rural India, about 10 lakh (1 million) <b>ASHA</b> workers go from house to house checking on pregnant women and young children. At every doorstep she has to decide whether the person needs a doctor, arrange the visit, and write everything down by hand, often twice.</p>
+        <p class="intro-lead"><b>Bolti Diary lets her do all of it by speaking Hindi.</b> She says what she found; the app reads it back, asks the danger-sign questions, says how urgent it is, books the health-centre visit and writes the record.</p>
+        <p class="intro-who"><b>Who uses it:</b> the health worker (ASHA), on her own phone, during a home visit. <b>Not</b> patients or doctors.</p>
+        <h2>Try it in one minute</h2>
+        <ol class="intro-steps">
+          <li>Tap the steps of <b>Case A</b> in the demo panel, in order. Each step is a sentence the health worker would say.</li>
+          <li>Or tap the microphone and speak in Hindi or Hinglish (Chrome only). The app answers in Hindi, and the English meaning is shown under every line.</li>
+        </ol>
+      </div>
+      <div>
+        <h2>Words you will see</h2>
+        <dl class="glossary">
+          <dt>ASHA</dt><dd>Accredited Social Health Activist: a village health worker. She is the user of this app.</dd>
+          <dt>PHC</dt><dd>Primary Health Centre: the government clinic that serves a group of villages. "Go to the PHC" means "see a doctor there".</dd>
+          <dt>ANM</dt><dd>Auxiliary Nurse Midwife: the ASHA's supervisor. Missed cases are flagged to her.</dd>
+          <dt>102 / 108</dt><dd>Free government ambulance numbers: 102 for pregnant women and babies, 108 for any emergency.</dd>
+          <dt>BP</dt><dd>Blood pressure. In pregnancy, 140/90 or higher is a danger sign.</dd>
+          <dt>Her list</dt><dd>The families the ASHA looks after (12 made-up people here). The app fills in village and family from it, so she only says the name.</dd>
+        </dl>
+        <p class="intro-note">Prototype: all people are made up, and the medical rules are samples, not advice.</p>
+      </div>
+    </div>
+   </section>
    <div class="app-col">
     <section id="card" class="card" aria-live="polite">
       <div id="level" class="level" hidden></div>
@@ -69,8 +102,8 @@
       </div>
       <div id="chips"></div>
       <details class="people-box">
-        <summary>The 12 sample people in the ASHA's list</summary>
-        <p class="case-about">The app fills in the village and family from this list, so the ASHA only has to say the name. All of them are made up.</p>
+        <summary>The ASHA's list: 12 made-up people in two villages</summary>
+        <p class="case-about">An ASHA keeps a list of the families she looks after. The app fills in the village and family from this list, so she only has to say the name. That is where "Rampur" comes from when you say "Sunita Devi".</p>
         <div id="people"></div>
       </details>
       <div class="demo-row">
