@@ -6,7 +6,7 @@ import csv
 import io
 from datetime import date, datetime, timedelta
 
-from . import lines
+from . import lines, people as people_mod
 from .people import VACCINE_NAMES_HI, display_name, village_hi
 
 RECHECK_AFTER_DAYS = {"red": 1, "yellow": 1, "green": 2}
@@ -232,3 +232,104 @@ def register_text_en(db: dict, visits: list[dict]) -> str:
             row += f". PHC {lines.when_en(t, date.fromisoformat(v['time'][:10]))}, token {appt['token']}"
         out.append(row)
     return "\n".join(out)
+
+
+# ---------------------------------------------------------------------------
+# The Families page: her register, with what is due for each person
+# ---------------------------------------------------------------------------
+
+GROUP_EN = {"pregnant": "Pregnant woman", "child": "Child under 5", "other": "Adult"}
+RESULT_EN = {"red": "health centre today", "yellow": "health centre within a day", "green": "no danger signs"}
+
+
+def _on(d: date, today: date) -> str:
+    """'today', 'tomorrow', 'yesterday' or 'on 2 Dec'."""
+    word = {0: "today", 1: "tomorrow", -1: "yesterday"}.get((d - today).days)
+    return word or f"on {d.day} {d.strftime('%b')}"
+
+
+def person_status(db: dict, p: dict, now: datetime) -> dict:
+    """What is due for one person and what her last visit found, in English for the screen."""
+    today = now.date()
+    due: list[dict] = []
+    for a in db["appointments"]:
+        if a["person_id"] != p["id"] or a["status"] != "booked":
+            continue
+        t = datetime.fromisoformat(a["time"])
+        if t.date() < today:
+            due.append({"kind": "missed", "urgent": True, "text": f"Missed the PHC appointment {_on(t.date(), today)}"})
+        else:
+            due.append({"kind": "appt", "urgent": t.date() == today,
+                        "text": f"PHC appointment {_on(t.date(), today)} at {lines.clock_en(t)}, token {a['token']}"})
+    for r in db["rechecks"]:
+        if r["person_id"] != p["id"] or r["status"] != "open":
+            continue
+        d = _d(r["due"])
+        what = "Recheck BP" if r["kind"] == "bp" else "Check again"
+        text = f"{what} {_on(d, today)}" if d >= today else f"{what}: was due {_on(d, today)}"
+        due.append({"kind": "recheck", "urgent": d <= today, "text": text})
+    for v in p.get("vaccines_due", []):
+        d = _d(v["due"])
+        name = lines.VACCINE_NAMES_EN.get(v["name"], v["name"])
+        if d < today:
+            due.append({"kind": "vaccine", "urgent": True, "text": f"{name} vaccine overdue (was due {_on(d, today)})"})
+        else:
+            due.append({"kind": "vaccine", "urgent": d == today, "text": f"{name} vaccine due {_on(d, today)}"})
+    for f in db["anm"]:
+        if f["person_id"] == p["id"] and f["time"][:10] == today.isoformat():
+            due.append({"kind": "anm", "urgent": True, "text": f"Flagged for the ANM: {lines.reasons_en(f['reasons'])}"})
+    due.sort(key=lambda x: not x["urgent"])
+
+    last = None
+    visits = [v for v in db["visits"] if v["person_id"] == p["id"] and v.get("confirmed")]
+    if visits:
+        v = max(visits, key=lambda x: x["time"])
+        found = ", ".join(lines.field_parts_en(v.get("fields", {}))) or "visit recorded"
+        level = v.get("result_level")
+        last = {"text": f"Last visit {_on(_d(v['time']), today)}: {found}", "level": level if level in RESULT_EN else None,
+                "result": RESULT_EN.get(level, "")}
+    return {"due": due, "last": last}
+
+
+def families_view(db: dict, now: datetime) -> dict:
+    today = now.date()
+    rows = []
+    for p in db["people"]:
+        group = p.get("group")
+        if group == "pregnant":
+            who = f"Pregnant, {lines.ordinal_en(p['month'])} month" if p.get("month") else "Pregnant"
+        elif group == "child":
+            who = "Child, " + (lines.age_en(p["dob"], today) if p.get("dob") else "under 5")
+            who += ", boy" if p.get("sex") == "m" else ", girl"
+        else:
+            who = "Adult"
+        family = ""
+        if p.get("relation") in lines.RELATION_EN and p.get("relative"):
+            family = f"{lines.RELATION_EN[p['relation']]} {p['relative']}"
+        months = people_mod.age_months(p, today)
+        status = person_status(db, p, now)
+        typed_name = p.get("name_hi") if p.get("name_hi") and p.get("added") else p["name"]
+        rows.append({
+            "id": p["id"], "name": p["name"], "name_hi": p.get("name_hi", ""), "village": p.get("village", ""),
+            "group": group, "group_en": GROUP_EN.get(group, ""), "who": who, "family": family,
+            "added": bool(p.get("added")), "due": status["due"], "last": status["last"],
+            "form": {
+                "name": typed_name, "village": p.get("village", ""), "group": group, "sex": p.get("sex", "f"),
+                "relation": p.get("relation", ""), "relative": p.get("relative", ""),
+                "month": p.get("month", ""),
+                "age_years": months // 12 if months is not None else "",
+                "age_months": months % 12 if months is not None else "",
+            },
+        })
+    villages = people_mod.known_villages(db["people"])
+    return {
+        "people": rows,
+        "villages": villages,
+        "counts": {
+            "total": len(rows),
+            "pregnant": sum(1 for r in rows if r["group"] == "pregnant"),
+            "child": sum(1 for r in rows if r["group"] == "child"),
+            "other": sum(1 for r in rows if r["group"] == "other"),
+            "need_attention": sum(1 for r in rows if any(d["urgent"] for d in r["due"])),
+        },
+    }

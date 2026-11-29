@@ -112,3 +112,45 @@ def test_skeleton_matches_across_scripts():
 def test_leading_name_for_new_person():
     assert p.leading_name("Ramkali, 5 mahina, BP 120 by 80") == "Ramkali"
     assert p.leading_name("BP 120 by 80") == ""
+
+
+# What Sarvam Saaras really returned for the test sentences (29 Nov), as parser cases.
+SAARAS = [
+    ("सुनीता देवी, 7वाँ महीना, बीपी 140/90, पैरों में सूजन, आयरन की गोली खत्म।",
+     {"bp": {"sys": 140, "dia": 90}, "month": 7, "symptoms": ["swelling"], "medicines": {"iron": "needed"}}),
+    ("नहीं, बीपी 150/90।", {"bp": {"sys": 150, "dia": 90}}),
+    ("छोटू को 3 दिन से बुखार है, खांसी भी है।", {"symptoms": ["fever", "cough"], "days": 3}),
+    ("मोहन का बेटा पेंटा दो का टीका लगा।", {"vaccines": ["penta2"]}),
+    ("सुनीता रामपुर बीपी 130/80।", {"bp": {"sys": 130, "dia": 80}}),
+    ("145/92।", {"bp": {"sys": 145, "dia": 92}}),
+]
+
+
+@pytest.mark.parametrize("heard,fields", SAARAS)
+def test_sarvam_saaras_transcripts(heard, fields):
+    assert p.parse_visit(heard) == fields
+
+
+def test_sarvam_short_replies():
+    assert p.yes_no("हाँ।") == "yes" and p.yes_no("नहीं।") == "no"
+    assert p.parse_time("3 बजे।") == (3, 0) and p.is_discard("रहने दो।")
+    assert p.intent("छोटू का अपॉइंटमेंट 11 बजे कर दो।") == "move"
+
+
+@pytest.mark.parametrize("text", ["छोटू का अपॉइंटमेंट कैंसिल करो।", "छोटू का अपॉइंटमेंट कैंसल करो।",
+                                  "Chhotu ka appointment cancel karo"])
+def test_cancel_spellings(text):
+    assert p.intent(text) == "cancel"
+
+
+@pytest.mark.parametrize("text,name", [
+    ("Tina Devi, BP 120 by 80", "Tina Devi"),
+    ("Haan Sumitra Tai aayi thi", "Sumitra Tai"),
+    ("arey nahi, BP 150 by 90", ""),
+    ("iron ki goli di", ""),
+    ("weight 52 kilo", ""),
+    ("teeka laga", ""),
+    ("Nahi, BP 150 by 90", ""),
+])
+def test_name_finder_ignores_words_with_a_meaning(text, name):
+    assert p.leading_name(text) == name

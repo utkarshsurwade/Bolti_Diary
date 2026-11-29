@@ -1,0 +1,161 @@
+{
+  "about": "The demo cases. One source for three things: the demo panel in the browser, scripts/make_clips.py (which records the app's replies) and tests/test_demo.py (which replays every step and checks the reply). 'say' is what the ASHA says, 'means' is its English meaning, 'expect' is part of the app's English reply.",
+  "story": ["A", "B", "C"],
+  "cases": [
+    {
+      "id": "A",
+      "group": "story",
+      "day": 0,
+      "short": "Case A",
+      "title": "Case A: pregnant woman with high blood pressure",
+      "story": "The health worker visits Sunita, 7 months pregnant. Her blood pressure (BP) is high and her feet are swollen: a danger sign. The app spots it, says she must see a doctor today, offers the free ambulance and books her a slot.",
+      "shows": "the read-back, correcting one number by voice, the urgent (red) result, 102/108 call buttons, booking, the referral slip",
+      "steps": [
+        {"say": "Sunita Devi, saatvaan mahina, BP 140 by 90, pairon mein soojan, iron ki goli khatam",
+         "means": "Sunita Devi, 7th month, BP 140/90, swollen feet, iron tablets finished",
+         "expect": "Sunita Devi, Rampur. 7th month. BP 140/90. Swelling. Iron tablets needed. Is that right?"},
+        {"say": "Nahi, BP 150 by 90",
+         "means": "No, the BP is 150/90 (corrects just that value)",
+         "expect": "BP 150/90. Is that right?"},
+        {"say": "Haan",
+         "means": "Yes, that is right (the visit is saved, and the check says: health centre today)",
+         "expect": "Must go to the PHC today. Do you need a vehicle?"},
+        {"say": "Haan",
+         "means": "Yes, we need a vehicle (the app asked “gaadi chahiye?”)",
+         "expect": "Press the 102 button. Vehicle noted on the slip. PHC Rampur today: 10 am or 10:30 am. Which one should I book?"},
+        {"say": "Pehla wala",
+         "means": "The first one (books the first time the app offered)",
+         "expect": "Sunita Devi, today at 10 am, PHC Rampur. The slip is ready."}
+      ]
+    },
+    {
+      "id": "B",
+      "group": "story",
+      "day": 0,
+      "short": "Case B",
+      "title": "Case B: child with fever",
+      "story": "Two-year-old Chhotu has had fever and a cough for three days. The app asks three quick safety questions, finds no emergency, and books a doctor's visit for tomorrow morning.",
+      "shows": "the danger-sign questions, a within-a-day (yellow) result, booking for the next morning, the vehicle question",
+      "steps": [
+        {"say": "Chhotu ko teen din se bukhar hai, khansi bhi hai",
+         "means": "Chhotu has had fever for three days, and a cough",
+         "expect": "Chhotu, son of Ramvati, Sonpur. Fever for 3 days. Cough. Is that right?"},
+        {"say": "Haan", "means": "Yes, that is right", "expect": "Is the child taking milk or food?"},
+        {"say": "Haan", "means": "Yes, he is taking milk and food", "expect": "Is the breathing fast?"},
+        {"say": "Nahi", "means": "No, his breathing is not fast", "expect": "Any fits, or is the child very sleepy?"},
+        {"say": "Nahi", "means": "No fits, and he is not very sleepy",
+         "expect": "Show at the PHC tomorrow. PHC Sonpur tomorrow: 10 am or 11 am. Which one should I book?"},
+        {"say": "Pehla wala", "means": "The first one (10 o'clock tomorrow morning)",
+         "expect": "Chhotu, tomorrow at 10 am, PHC Sonpur. Do you need a vehicle?"},
+        {"say": "Haan", "means": "Yes, we need a vehicle", "expect": "102 vehicle noted on the slip."}
+      ]
+    },
+    {
+      "id": "C",
+      "group": "story",
+      "day": 1,
+      "needs_story": true,
+      "short": "Case C",
+      "title": "Case C: the next morning",
+      "story": "The next day the app reads out the health worker's to-do list. Sunita skipped her appointment and her BP is still high, so the app flags her to the supervisor (ANM) and books again. Then Chhotu's visit is moved and cancelled by voice.",
+      "shows": "the due list, a recheck, the list for the supervisor, moving and cancelling a booking by voice, the day summary",
+      "steps": [
+        {"say": "Aaj ki list", "means": "Read me today's list",
+         "expect": "4 tasks today. First, Sunita Devi, Rampur: had a PHC appointment yesterday, recheck BP."},
+        {"say": "Haan", "means": "Yes, start with Sunita Devi", "expect": "Did Sunita Devi go to the PHC yesterday?"},
+        {"say": "Nahi", "means": "No, she did not go to the health centre yesterday", "expect": "What is the BP?"},
+        {"say": "145 by 92", "means": "Her BP today is 145/92", "expect": "BP 145/92. Is that right?"},
+        {"say": "Haan", "means": "Yes, that is right", "expect": "Is she taking her tablets daily?"},
+        {"say": "Haan", "means": "Yes, she takes her tablets every day",
+         "expect": "BP is still high and she did not go to the PHC. Added to the list for the ANM. Shall I find a time today?"},
+        {"say": "Haan", "means": "Yes, find a time today",
+         "expect": "PHC Rampur today: 10 am or 10:30 am. Which one should I book?"},
+        {"say": "Pehla wala", "means": "The first one",
+         "expect": "Sunita Devi, today at 10 am, PHC Rampur. Do you need a vehicle?"},
+        {"say": "Haan", "means": "Yes, we need a vehicle", "expect": "102 vehicle noted on the slip."},
+        {"say": "Chhotu ka appointment 11 baje kar do", "means": "Move Chhotu's appointment to 11 o'clock",
+         "expect": "Chhotu's appointment is now today at 11 am."},
+        {"say": "Chhotu ka appointment cancel karo", "means": "Cancel Chhotu's appointment",
+         "expect": "Cancel Chhotu's appointment today at 11 am?"},
+        {"say": "Haan", "means": "Yes, cancel it", "expect": "Chhotu's appointment is cancelled."},
+        {"say": "Aaj ka saar", "means": "Give me today's summary",
+         "expect": "1 visit today. 1 sent to the PHC. Tell the ANM about: Sunita Devi."}
+      ]
+    },
+    {
+      "id": "D",
+      "group": "messy",
+      "short": "Same name",
+      "title": "Two women with the same name",
+      "story": "Two Sunitas live in Rampur. The app does not guess: it asks which one, naming their husbands.",
+      "steps": [
+        {"say": "Sunita, Rampur, BP 130 by 80", "means": "Sunita from Rampur, BP 130/80 (but which Sunita?)",
+         "expect": "There are 2 Sunitas in Rampur. Sunita Devi, husband Ramesh, or Sunita Kumari, husband Suresh?"},
+        {"say": "Sunita Kumari", "means": "Sunita Kumari",
+         "expect": "Sunita Kumari, Rampur. BP 130/80. Is that right?"},
+        {"say": "Haan", "means": "Yes, that is right",
+         "expect": "Any bleeding, fits, severe headache or blurred vision?"},
+        {"say": "Nahi", "means": "No, none of those", "expect": "No danger signs for now."}
+      ]
+    },
+    {
+      "id": "E",
+      "group": "messy",
+      "short": "Impossible number",
+      "title": "A number that cannot be right",
+      "story": "A BP of 410 is impossible, so the app does not write it down. It asks for the BP again.",
+      "steps": [
+        {"say": "Sunita Devi, BP 410 by 90", "means": "Sunita Devi, BP 410/90 (misheard or misspoken)",
+         "expect": "I heard BP 410 by 90. That doesn't look right. Please say the BP again."},
+        {"say": "140 by 90", "means": "140/90", "expect": "Sunita Devi, Rampur. BP 140/90. Is that right?"},
+        {"say": "Rehne do", "means": "Never mind (she changes her mind, so nothing is saved)",
+         "expect": "OK, nothing was recorded."}
+      ]
+    },
+    {
+      "id": "F",
+      "group": "messy",
+      "short": "Baby via father",
+      "title": "A baby named only through his father",
+      "story": "She says “Mohan's son”, not the baby's name. The app finds Mohan's son in her list of families: Golu, 10 weeks old.",
+      "steps": [
+        {"say": "Mohan ka beta, Penta do ka teeka laga",
+         "means": "Mohan's son got his Penta 2 shot (a routine baby vaccine)",
+         "expect": "Golu, son of Mohan, Sonpur. Penta 2 vaccine given. Is that right?"},
+        {"say": "Haan", "means": "Yes, that is right", "expect": "Visit recorded."}
+      ]
+    },
+    {
+      "id": "G",
+      "group": "messy",
+      "short": "New person",
+      "forget": "Ramakali",
+      "title": "Someone who is not in the list",
+      "story": "Ramkali is new in the village. The app says she is not in the list, offers to add her, and carries on with the visit.",
+      "steps": [
+        {"say": "रामकली, पांचवां महीना, बीपी 120 बाय 80",
+         "means": "Ramkali, 5th month, BP 120/80 (in Hindi script, the way speech recognition writes it)",
+         "expect": "Ramakali is not in your list. Add as a new person?"},
+        {"say": "Haan", "means": "Yes, add her to the list",
+         "expect": "Ramakali, Rampur. 5th month. BP 120/80. Is that right?"},
+        {"say": "Haan", "means": "Yes, that is right",
+         "expect": "Any bleeding, fits, severe headache or blurred vision?"},
+        {"say": "Nahi", "means": "No, none of those", "expect": "No danger signs for now."}
+      ]
+    },
+    {
+      "id": "H",
+      "group": "messy",
+      "short": "Not understood",
+      "title": "Words the app does not understand",
+      "story": "If she says something off the subject, the app says so and asks again. It never guesses.",
+      "steps": [
+        {"say": "Sunita Devi, BP 120 by 80", "means": "Sunita Devi, BP 120/80",
+         "expect": "Sunita Devi, Rampur. BP 120/80. Is that right?"},
+        {"say": "Aap kaise ho?", "means": "How are you? (not an answer to “is that right?”)",
+         "expect": "Sorry, I didn't understand that. Please say yes or no."},
+        {"say": "Rehne do", "means": "Never mind", "expect": "OK, nothing was recorded."}
+      ]
+    }
+  ]
+}

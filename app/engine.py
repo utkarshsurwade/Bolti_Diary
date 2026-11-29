@@ -50,6 +50,32 @@ def new_state(now: datetime) -> dict:
     }
 
 
+def valid_state(state: dict | None, now: datetime) -> dict:
+    """A private copy of the browser's state, or a fresh one if it is missing or from an older version."""
+    if state and state.get("v") == VERSION and isinstance(state.get("db"), dict):
+        return copy.deepcopy(state)
+    return new_state(now)
+
+
+def edit_people(state: dict | None, action: str, data: dict, now: datetime) -> tuple[dict, dict]:
+    """Add, update or remove a person from the Families page. Returns (new state, the person)."""
+    state = valid_state(state, now)
+    db = state["db"]
+    if action == "add":
+        person = people.add_person(db, data, now.date())
+    elif action == "update":
+        person = people.update_person(db, str(data.get("id", "")), data, now.date())
+    elif action == "remove":
+        person = people.remove_person(db, str(data.get("id", "")))
+        ctx = state.get("ctx", {})
+        if ctx.get("person_id") == person["id"] or person["id"] in ctx.get("candidates", []):
+            state.update({"step": "home", "ctx": {}, "tries": 0})
+            state.pop("last_screen", None)
+    else:
+        raise ValueError("Unknown action.")
+    return state, person
+
+
 def parse_now(value: str | None) -> datetime:
     if value:
         try:
@@ -74,6 +100,7 @@ class Turn:
         self.screen: dict = copy.deepcopy(state.get("last_screen")) or {"kind": "home"}
         self.listen = True
         self.heard = False  # set when the input had words, so "not understood" differs from "not heard"
+        self.ended_person: str | None = None  # whose visit just finished, for the last screen
 
     # -- helpers ------------------------------------------------------------
     def say(self, text: str) -> None:
@@ -88,6 +115,7 @@ class Turn:
         self.s["step"] = step
 
     def home(self, screen: dict | None = None, listen: bool = False) -> None:
+        self.ended_person = self.ctx.get("person_id")
         self.go("home", keep_ctx=False)
         self.screen = screen if screen is not None else {"kind": "home"}
         self.listen = listen
@@ -120,10 +148,14 @@ class Turn:
 # ---------------------------------------------------------------------------
 
 def turn(state: dict | None, inp: dict, now: datetime) -> dict:
-    state = copy.deepcopy(state) if state and state.get("v") == VERSION and state.get("db") else new_state(now)
+    state = valid_state(state, now)
     t = Turn(state, now)
     kind = inp.get("kind", "speech")
     text = (inp.get("text") or "").strip()
+    if inp.get("fresh"):
+        # The first step of a demo case, or anything that should not depend on what came before.
+        t.go("home", keep_ctx=False)
+        t.screen = {"kind": "home"}
 
     if kind == "reset":
         t = Turn(new_state(now), now)
@@ -134,6 +166,21 @@ def turn(state: dict | None, inp: dict, now: datetime) -> dict:
         t.home(home_screen(t), listen=False)
         t.say(lines.HOME)
         return t.reply()
+    if kind == "person":
+        # Opened from the Families page or the due list: a visit for this person, by id.
+        t.heard = True
+        p = t.person(text)
+        if not p:
+            t.home(home_screen(t))
+            t.say(lines.HOME)
+        elif followup.open_recheck(t.db, p["id"], t.today):
+            start_recheck(t, p)
+        else:
+            t.go("capture", keep_ctx=False)
+            t.ctx["person_id"] = p["id"]
+            t.say(lines.ask_about(p))
+            t.screen = {"kind": "question", "title": lines.who_en(p)}
+        return finish(t)
     if not text:
         t.unclear("", example=state["step"] in ("home", "capture"))
         t.screen = state.get("last_screen") or home_screen(t)
@@ -161,16 +208,26 @@ def turn(state: dict | None, inp: dict, now: datetime) -> dict:
 
 
 def starts_new_visit(t: Turn, text: str) -> bool:
-    if not meaningful(parser.parse_visit(text)):
+    """Said in the middle of a visit: is this the start of a visit for somebody else?
+
+    Yes when it carries findings and names another person from her list, or an unknown
+    name with a full description (two or more kinds of finding; a correction changes one).
+    """
+    fields = parser.parse_visit(text)
+    if not (meaningful(fields) or fields.get("doubtful")):
         return False
     cands = people.match(text, t.db["people"])
-    return len(cands) == 1 and cands[0]["id"] != t.ctx.get("person_id")
+    if cands:
+        return all(c["id"] != t.ctx.get("person_id") for c in cands)
+    name = parser.leading_name(text)
+    kinds = sum(1 for k in VISIT_KEYS if fields.get(k))
+    return bool(name) and kinds >= 2 and parser.yes_no(name) is None
 
 
 def finish(t: Turn) -> dict:
     if t.screen.get("kind") == "home":
         t.screen = home_screen(t)
-    p = t.person()
+    p = t.person() or (t.person(t.ended_person) if t.ended_person else None)
     if p and t.screen.get("title"):
         t.screen["note"] = lines.person_note_en(p, t.today)
         t.screen["person_id"] = p["id"]
@@ -356,7 +413,7 @@ def capture_text(t: Turn, text: str) -> None:
             t.ctx["fields"] = pending
             if name and parser.yes_no(name) is None:
                 t.ctx["new_name"] = name
-                t.ctx["new_village"] = people.villages_in(text)
+                t.ctx["new_village"] = people.villages_in(text, t.db["people"])
                 t.say(lines.not_found(name))
                 t.screen = {"kind": "question", "title": lines.latin_name(name),
                             "buttons": yes_no("Yes, add this person", "No, I'll say the name again")}

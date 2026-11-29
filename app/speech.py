@@ -12,6 +12,8 @@ import hashlib
 import json
 import logging
 import os
+import threading
+from collections import defaultdict
 from pathlib import Path
 
 import httpx
@@ -26,6 +28,11 @@ TTS_MODEL = os.environ.get("BULBUL_MODEL", "bulbul:v4-flash")
 TTS_SPEAKER = os.environ.get("BULBUL_SPEAKER", "ritu_hi_medical")
 STT_MODEL = os.environ.get("SAARAS_MODEL", "saaras:v4")
 TIMEOUT = httpx.Timeout(20.0, connect=5.0)
+# Sarvam rejects a content type with parameters ("audio/webm;codecs=opus", which is what Chrome's
+# recorder reports) but accepts the bare type. File names follow the type.
+AUDIO_EXT = {"audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "m4a", "audio/x-m4a": "m4a", "audio/aac": "aac",
+             "audio/mpeg": "mp3", "audio/wav": "wav", "audio/x-wav": "wav", "audio/wave": "wav"}
+_generating: dict[str, threading.Lock] = defaultdict(threading.Lock)
 
 
 def key() -> str:
@@ -91,6 +98,12 @@ def bulbul(text: str) -> bytes | None:
     return audio
 
 
+def generate(text: str) -> bytes | None:
+    """Live Bulbul for a line, made once: a second request for the same line waits and gets the cached clip."""
+    with _generating[clip_id(text)]:
+        return cached(text) or bulbul(text)
+
+
 def clip(text: str) -> tuple[bytes | None, str]:
     """(audio, source): recorded clip, then cache, then live Bulbul."""
     audio = recorded(text)
@@ -110,16 +123,22 @@ def saaras(audio: bytes, content_type: str) -> str | None:
     if not key():
         return None
     data = {"model": STT_MODEL, "language_code": "hi-IN", "mode": "transcribe"}
+    kind = (content_type or "audio/webm").split(";")[0].strip().lower()
+    if kind not in AUDIO_EXT:
+        kind = "audio/webm"
     try:
         r = httpx.post(
             STT_URL,
             headers={"api-subscription-key": key()},
-            files={"file": ("speech.webm", audio, content_type or "audio/webm")},
+            files={"file": (f"speech.{AUDIO_EXT[kind]}", audio, kind)},
             data=data,
             timeout=TIMEOUT,
         )
         r.raise_for_status()
         return r.json().get("transcript", "")
+    except httpx.HTTPStatusError as e:
+        log.warning("Saaras failed: HTTP %s", e.response.status_code)
+        return None
     except (httpx.HTTPError, ValueError) as e:
         log.warning("Saaras failed: %s", type(e).__name__)
         return None

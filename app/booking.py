@@ -95,15 +95,19 @@ def pick(slots: list[datetime], hour_minute, index) -> datetime | None:
     return None
 
 
-def _base_token(phc: str, day: date) -> int:
-    """Other patients are also booked at a real PHC; start each day's tokens at a plausible number."""
-    h = int(hashlib.sha256(f"{phc}{day.isoformat()}".encode()).hexdigest(), 16)
+def _base_token(phc: str) -> int:
+    """Other patients are also booked at a real PHC, so each day's tokens start at a plausible number.
+
+    It depends only on the PHC, not the date, so the demo story says the same token every day
+    (which lets those lines be recorded once).
+    """
+    h = int(hashlib.sha256(phc.encode()).hexdigest(), 16)
     return 4 + h % 9
 
 
 def next_token(appointments: list[dict], phc: str, day: date) -> int:
     used = [a["token"] for a in appointments if a["phc"] == phc and a["time"][:10] == day.isoformat()]
-    return (max(used) + 1) if used else _base_token(phc, day)
+    return (max(used) + 1) if used else _base_token(phc)
 
 
 def book(appointments: list[dict], person: dict, slot: datetime, level: str, reasons: list[str],

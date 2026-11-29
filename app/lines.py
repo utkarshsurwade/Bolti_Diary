@@ -12,18 +12,8 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-import re
-
-from .parser import deva_to_latin
+from .parser import latin_name
 from .people import VACCINE_NAMES_HI, display_name, village_hi
-
-
-def latin_name(name: str) -> str:
-    """A Devanagari name spelled in Latin letters for the English text: "रामकली" -> "Ramakali"."""
-    if not re.search(r"[\u0900-\u097F]", name):
-        return name
-    out = deva_to_latin(name).replace("aa", "a").replace("ii", "i").replace("uu", "u")
-    return " ".join(w[:1].upper() + w[1:] for w in out.split())
 
 
 class Line(str):
@@ -508,6 +498,8 @@ def due_list(items: list[dict], today: date) -> Line:
 
 
 def summary(s: dict) -> Line:
+    if not s["visits"] and not s["anm"]:
+        return Line("आज अभी कोई विज़िट नहीं लिखा गया।", "No visits recorded today yet.")
     verb = "हुआ" if s["visits"] == 1 else "हुए"
     hi = f"आज {num(s['visits'])} विज़िट {verb}। {num(s['referrals'])} को पीएचसी भेजा।"
     en_ = f"{s['visits']} visit{'s' if s['visits'] != 1 else ''} today. {s['referrals']} sent to the PHC."

@@ -12,116 +12,152 @@
 </head>
 <body class="notranslate">
   <header class="top">
-    <div class="brand">
+    <a class="brand" href="/">
       <span class="brand-name">Bolti Diary</span>
       <span class="brand-sub">A voice diary for village health workers · <span lang="hi">दीदी बोले, डायरी लिखे</span></span>
-    </div>
-    <div class="top-actions">
-      <button id="about-btn" class="ghost" type="button" hidden>About</button>
-      <button id="home-btn" class="ghost" type="button">Home</button>
-    </div>
+    </a>
+    <nav class="top-nav" aria-label="Pages">
+      <a class="nav-link current" id="nav-diary" href="/" aria-current="page">Diary</a>
+      <a class="nav-link" href="/families">Families</a>
+      <button class="nav-link" id="about-btn" type="button" aria-expanded="true" aria-controls="intro">About</button>
+    </nav>
   </header>
 
   <main class="layout">
-   <section id="intro" class="intro" aria-labelledby="intro-title">
-    <div class="intro-head">
-      <h1 id="intro-title">A talking diary for India's village health workers</h1>
-      <button type="button" id="hide-intro" class="ghost">Hide intro</button>
-    </div>
-    <div class="intro-grid">
-      <div>
-        <p class="intro-lead">In rural India, about 10 lakh (1 million) <b>ASHA</b> workers go from house to house checking on pregnant women and young children. At every doorstep she has to decide whether the person needs a doctor, arrange the visit, and write everything down by hand, often twice.</p>
-        <p class="intro-lead"><b>Bolti Diary lets her do all of it by speaking Hindi.</b> She says what she found; the app reads it back, asks the danger-sign questions, says how urgent it is, books the health-centre visit and writes the record.</p>
-        <p class="intro-who"><b>Who uses it:</b> the health worker (ASHA), on her own phone, during a home visit. <b>Not</b> patients or doctors.</p>
-        <h2>Try it in one minute</h2>
-        <ol class="intro-steps">
-          <li>Tap the steps of <b>Case A</b> in the demo panel, in order. Each step is a sentence the health worker would say.</li>
-          <li>Or tap the microphone and speak in Hindi or Hinglish (Chrome only). The app answers in Hindi, and the English meaning is shown under every line.</li>
-        </ol>
+    <section id="intro" class="intro" aria-labelledby="intro-title">
+      <div class="intro-head">
+        <h1 id="intro-title">A talking diary for India's village health workers</h1>
+        <button type="button" id="hide-intro" class="ghost">Hide intro</button>
       </div>
-      <div>
-        <h2>Words you will see</h2>
-        <dl class="glossary">
-          <dt>ASHA</dt><dd>Accredited Social Health Activist: a village health worker. She is the user of this app.</dd>
-          <dt>PHC</dt><dd>Primary Health Centre: the government clinic that serves a group of villages. "Go to the PHC" means "see a doctor there".</dd>
-          <dt>ANM</dt><dd>Auxiliary Nurse Midwife: the ASHA's supervisor. Missed cases are flagged to her.</dd>
-          <dt>102 / 108</dt><dd>Free government ambulance numbers: 102 for pregnant women and babies, 108 for any emergency.</dd>
-          <dt>BP</dt><dd>Blood pressure. In pregnancy, 140/90 or higher is a danger sign.</dd>
-          <dt>Her list</dt><dd>The families the ASHA looks after (12 made-up people here). The app fills in village and family from it, so she only says the name.</dd>
-        </dl>
-        <p class="intro-note">Prototype: all people are made up, and the medical rules are samples, not advice.</p>
+      <div class="intro-grid">
+        <div>
+          <p class="intro-lead">In rural India, about 10 lakh (1 million) <b>ASHA</b> workers go from house to house checking on pregnant women and young children. At every doorstep she has to decide whether the person needs a doctor, arrange the visit, and write everything down by hand, often twice.</p>
+          <p class="intro-lead"><b>Bolti Diary lets her do all of it by speaking Hindi.</b> She says what she found; the app reads it back, asks the danger-sign questions, says how urgent it is, books the health-centre visit and writes the record.</p>
+          <p class="intro-who"><b>Who uses it:</b> the health worker (ASHA), on her own phone, during a home visit. <b>Not</b> patients or doctors.</p>
+          <h2>Try it in one minute</h2>
+          <ol class="intro-steps">
+            <li><b>Watch:</b> press <b>▶ Play the full story</b> in the demo panel. The app runs three home visits by itself, with sound.</li>
+            <li><b>Tap:</b> open a case in the demo panel and tap its steps in order. Each step is a sentence the health worker would say.</li>
+            <li><b>Talk:</b> tap the microphone and speak in Hindi or Hinglish. The app answers in Hindi, with the English meaning under every line.</li>
+          </ol>
+        </div>
+        <div>
+          <h2>Words you will see</h2>
+          <dl class="glossary">
+            <dt>ASHA</dt><dd>Accredited Social Health Activist: a village health worker. She is the user of this app.</dd>
+            <dt>PHC</dt><dd>Primary Health Centre: the government clinic that serves a group of villages. "Go to the PHC" means "see a doctor there".</dd>
+            <dt>ANM</dt><dd>Auxiliary Nurse Midwife: the ASHA's supervisor. Missed cases are flagged to her.</dd>
+            <dt>102 / 108</dt><dd>Free government ambulance numbers: 102 for pregnant women and babies, 108 for any emergency.</dd>
+            <dt>BP</dt><dd>Blood pressure. In pregnancy, 140/90 or higher is a danger sign.</dd>
+            <dt>Families</dt><dd>The people the ASHA looks after (12 made-up people here), on the <a href="/families">Families page</a>. The app fills in village and family from it, so she only says the name.</dd>
+          </dl>
+          <p class="intro-note">Prototype: all people are made up, and the medical rules are samples, not advice.</p>
+        </div>
       </div>
-    </div>
-   </section>
-   <div class="app-col">
-    <section id="card" class="card" aria-live="polite">
-      <div id="level" class="level" hidden></div>
-      <h1 id="title" class="title"></h1>
-      <p id="note" class="note"></p>
-      <p id="say" class="say" lang="hi">…</p>
-      <p id="say-en" class="say-en">Loading…</p>
-      <ul id="rows" class="rows"></ul>
-      <div id="extra"></div>
-      <div id="calls" class="calls" hidden>
-        <a class="call call-102" href="tel:102">📞 102 Ambulance</a>
-        <a class="call call-108" href="tel:108">📞 108 Emergency</a>
-      </div>
-      <div id="buttons" class="buttons"></div>
     </section>
 
-    <p id="heard" class="heard" hidden></p>
-    <p id="notice" class="notice" hidden></p>
+    <div class="app-col" id="app-col">
+      <section id="card" class="card" aria-live="polite">
+        <div id="level" class="level" hidden></div>
+        <h1 id="title" class="title"></h1>
+        <p id="note" class="note"></p>
+        <p id="say" class="say" lang="hi">…</p>
+        <p id="say-en" class="say-en">Loading…</p>
+        <ul id="rows" class="rows"></ul>
+        <div id="extra"></div>
+        <div id="calls" class="calls" hidden>
+          <a class="call call-102" href="tel:102">📞 102 Ambulance</a>
+          <a class="call call-108" href="tel:108">📞 108 Emergency</a>
+        </div>
+        <div id="buttons" class="buttons"></div>
+      </section>
 
-    <div class="mic-row">
-      <button id="mic" class="mic" type="button" aria-label="Speak">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3.5 3.5 0 0 0-3.5 3.5v6a3.5 3.5 0 0 0 7 0v-6A3.5 3.5 0 0 0 12 2zm-6.5 9.5H7a5 5 0 0 0 10 0h1.5a6.5 6.5 0 0 1-5.75 6.46V21h-1.5v-3.04A6.5 6.5 0 0 1 5.5 11.5z"/></svg>
-      </button>
-      <p id="mic-hint" class="mic-hint">Tap the mic and speak in Hindi or Hinglish</p>
+      <p id="heard" class="heard" hidden></p>
+      <p id="notice" class="notice" role="status" hidden></p>
+
+      <div class="mic-row">
+        <button id="mic" class="mic" type="button" aria-label="Speak">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3.5 3.5 0 0 0-3.5 3.5v6a3.5 3.5 0 0 0 7 0v-6A3.5 3.5 0 0 0 12 2zm-6.5 9.5H7a5 5 0 0 0 10 0h1.5a6.5 6.5 0 0 1-5.75 6.46V21h-1.5v-3.04A6.5 6.5 0 0 1 5.5 11.5z"/></svg>
+        </button>
+        <p id="mic-hint" class="mic-hint">Tap the mic and speak in Hindi or Hinglish</p>
+      </div>
+
+      <form id="type-form" class="type-form" autocomplete="off">
+        <label for="type-input" class="sr-only">Type instead of speaking</label>
+        <input id="type-input" type="text" enterkeyhint="send" placeholder="Or type here (Hindi or Hinglish)">
+        <button type="submit">Send</button>
+      </form>
+
+      <div id="examples" class="examples" hidden>
+        <p>Not sure what to say? Tap an example:</p>
+        <div id="example-chips" class="example-chips"></div>
+      </div>
+
+      <details id="voice-box" class="voice-box">
+        <summary>
+          <span class="voice-label">Voice settings</span>
+          <span id="voice-summary" class="voice-summary"></span>
+        </summary>
+        <div class="voice-grid">
+          <fieldset>
+            <legend>Listening (voice in)</legend>
+            <label class="opt"><input type="radio" name="voice-in" value="sarvam"><span><b>Sarvam Saaras</b><small id="saaras-note"></small></span></label>
+            <label class="opt"><input type="radio" name="voice-in" value="chrome"><span><b>Chrome's speech recognition</b><small id="chrome-note"></small></span></label>
+          </fieldset>
+          <fieldset>
+            <legend>Speaking (voice out)</legend>
+            <label class="opt"><input type="radio" name="voice-out" value="sarvam"><span><b>Sarvam Bulbul</b><small id="bulbul-note"></small></span></label>
+            <label class="opt"><input type="radio" name="voice-out" value="device"><span><b>This device's own voice</b><small>The phone's or laptop's built-in Hindi voice. Needs no key.</small></span></label>
+          </fieldset>
+        </div>
+        <p id="sarvam-status" class="voice-status"></p>
+      </details>
     </div>
 
-    <form id="type-form" class="type-form" autocomplete="off">
-      <label for="type-input" class="sr-only">Type instead of speaking</label>
-      <input id="type-input" type="text" enterkeyhint="send" placeholder="Or type here (Hindi or Hinglish)">
-      <button type="submit">Send</button>
-    </form>
-   </div>
+    <aside class="demo-col">
+      <details id="demo" class="demo">
+        <summary>Demo: try it without a microphone</summary>
+        <p class="demo-note">Watch the app work by itself, or tap through a case. Every step is a sentence the health worker would say; the grey line under it is what it means.</p>
+        <div class="demo-actions">
+          <button type="button" id="play-all" class="primary">▶ Play the full story</button>
+          <button type="button" id="reset" class="ghost danger">Start over</button>
+        </div>
+        <p class="demo-hint">The full story takes about two minutes: two home visits today, then the follow-up the next morning. It starts from a clean slate.</p>
 
-   <aside class="demo-col">
-    <details id="demo" class="demo">
-      <summary>Demo mode and testing</summary>
-      <p class="demo-note">No microphone? Tap the steps of a case in order. Each step is sent as if the ASHA had said it; the grey line is what it means in English. You can also say the same sentences into the mic.</p>
-      <div class="demo-row">
-        <span id="day-label" class="day-label"></span>
-      </div>
-      <div class="demo-row">
-        <label class="toggle"><input type="checkbox" id="demo-clock"> Demo clock at 9:30 am (so the PHC is open)</label>
-      </div>
-      <div class="demo-row">
-        <button type="button" id="next-day" class="ghost">Next day →</button>
-        <button type="button" id="today" class="ghost">Back to today</button>
-      </div>
-      <details class="people-box" id="people-box" open>
-        <summary>The ASHA's list of families (12 made-up people)</summary>
-        <p class="case-about">Every ASHA is assigned the families in her villages and keeps a register of them: who is pregnant, which babies are due for vaccines, who the parents are. The app comes with this sample register. When she says a name, or "Mohan's son", the app looks the person up here and fills in the village and family. The person it found is highlighted.</p>
-        <div id="people"></div>
+        <section class="time-box" aria-labelledby="time-title">
+          <h3 id="time-title">Time in the app: <span id="time-now"></span></h3>
+          <p class="case-about">The health centre (PHC) gives appointments from 9 am to 5 pm. So that booking works whenever you try it, the demo keeps its own clock. Day 2 is the next morning, for the follow-up in Case C.</p>
+          <div class="seg" id="day-seg" role="group" aria-label="Day in the app"></div>
+          <div class="seg" id="clock-seg" role="group" aria-label="Time of day in the app"></div>
+        </section>
+
+        <div id="cases"></div>
+
+        <p class="families-link">The app looks people up in the ASHA's list of families. <a href="/families">Open the Families page →</a></p>
+
+        <details class="tools">
+          <summary>Tester tools: heard log</summary>
+          <p class="case-about">Everything the app heard and what it answered, for checking speech recognition.</p>
+          <pre id="log" class="log"></pre>
+          <button type="button" id="copy-log" class="ghost">Copy log</button>
+        </details>
       </details>
-      <div id="chips"></div>
-      <div class="demo-row">
-        <button type="button" id="reset" class="ghost danger">Clear all data</button>
-        <label class="toggle"><input type="checkbox" id="use-saaras"> Use Sarvam speech recognition</label>
-      </div>
-      <h2 class="small-head">Heard log</h2>
-      <pre id="log" class="log"></pre>
-      <button type="button" id="copy-log" class="ghost">Copy log</button>
-    </details>
-   </aside>
+    </aside>
   </main>
 
+  <div id="play-bar" class="play-bar" role="status" hidden>
+    <div class="play-text">
+      <span id="play-status" class="play-status">Playing the demo…</span>
+      <span id="play-said" class="play-said"></span>
+    </div>
+    <button type="button" id="stop-play">■ Stop</button>
+  </div>
+
   <footer class="foot">
-    <p id="status" class="status"></p>
     <p>Prototype. The check rules are samples, not medical advice. All people are made up. Data stays on this device. The voice is AI-generated (Sarvam Bulbul).</p>
   </footer>
 
+  <script src="/static/common.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en" translate="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="google" content="notranslate">
+  <meta name="theme-color" content="#7a2e0e">
+  <meta name="description" content="Bolti Diary: the ASHA's list of families, with what is due for each person.">
+  <title>Families · Bolti Diary</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%237a2e0e'/%3E%3Cpath d='M32 12a9 9 0 0 0-9 9v12a9 9 0 0 0 18 0V21a9 9 0 0 0-9-9zm-15 21h5a10 10 0 0 0 20 0h5a15 15 0 0 1-12.5 14.8V54h-5v-6.2A15 15 0 0 1 17 33z' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body class="notranslate">
+  <header class="top">
+    <a class="brand" href="/">
+      <span class="brand-name">Bolti Diary</span>
+      <span class="brand-sub">A voice diary for village health workers · <span lang="hi">दीदी बोले, डायरी लिखे</span></span>
+    </a>
+    <nav class="top-nav" aria-label="Pages">
+      <a class="nav-link" href="/">Diary</a>
+      <a class="nav-link current" href="/families" aria-current="page">Families</a>
+    </nav>
+  </header>
+
+  <main class="families">
+    <section class="fam-head">
+      <h1>The ASHA's families</h1>
+      <p class="fam-lead">Every ASHA is given the families in her villages to look after, and keeps a register of them: who is pregnant, which babies are due a vaccine, who the parents are. This page is that register. When she says a name in the diary, or just "Mohan's son", the app looks the person up here and fills in the village and family.</p>
+      <p class="fam-lead fam-sample">The 12 people it starts with are made up. You can add, change or remove people, and anyone added by voice in the diary appears here too.</p>
+      <p id="fam-counts" class="fam-counts" aria-live="polite"></p>
+    </section>
+
+    <section class="fam-tools" aria-label="Find and add people">
+      <label class="sr-only" for="fam-search">Search the list</label>
+      <input id="fam-search" type="search" placeholder="Search by name, family or village" autocomplete="off">
+      <div id="fam-filters" class="fam-filters" role="group" aria-label="Show"></div>
+      <button type="button" id="fam-add" class="primary">+ Add a person</button>
+    </section>
+
+    <p id="fam-notice" class="notice" role="status" hidden></p>
+
+    <form id="fam-form" class="fam-form" hidden autocomplete="off" novalidate>
+      <h2 id="fam-form-title">Add a person</h2>
+      <div class="form-grid">
+        <label>Name
+          <input name="name" type="text" maxlength="60" placeholder="e.g. Lakshmi Devi, or लक्ष्मी देवी" required>
+        </label>
+        <label>Who is this?
+          <select name="group">
+            <option value="pregnant">A pregnant woman</option>
+            <option value="child">A child under 5</option>
+            <option value="other">Another adult</option>
+          </select>
+        </label>
+        <label>Village
+          <input name="village" type="text" maxlength="40" list="fam-villages" placeholder="Rampur">
+          <datalist id="fam-villages"></datalist>
+        </label>
+        <label data-for="pregnant">Month of pregnancy
+          <select name="month">
+            <option value="">Not known</option>
+            <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+            <option>6</option><option>7</option><option>8</option><option>9</option>
+          </select>
+        </label>
+        <div class="form-pair" data-for="child">
+          <label>Age: years
+            <select name="age_years"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select>
+          </label>
+          <label>and months
+            <select name="age_months">
+              <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+              <option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option>
+            </select>
+          </label>
+        </div>
+        <label data-for="child other">Boy/man or girl/woman
+          <select name="sex">
+            <option value="f">Girl / woman</option>
+            <option value="m">Boy / man</option>
+          </select>
+        </label>
+        <div class="form-pair">
+          <label>Family member
+            <select name="relation">
+              <option value="">None given</option>
+              <option value="pati">Husband</option>
+              <option value="maa">Mother</option>
+              <option value="pita">Father</option>
+            </select>
+          </label>
+          <label>Their name
+            <input name="relative" type="text" maxlength="40" placeholder="e.g. Ramesh">
+          </label>
+        </div>
+      </div>
+      <p class="form-help">The family member's name lets the app tell two people with the same name apart, and understand "Mohan's son".</p>
+      <p id="fam-error" class="form-error" role="alert" hidden></p>
+      <div class="form-actions">
+        <button type="submit" class="primary" id="fam-save">Add to the list</button>
+        <button type="button" class="ghost" id="fam-cancel">Cancel</button>
+      </div>
+    </form>
+
+    <div id="fam-list" class="fam-list" aria-live="polite">
+      <p class="fam-loading">Loading the list…</p>
+    </div>
+
+    <section class="fam-foot">
+      <p>Everything here is stored only in this browser. Restoring the sample list also clears the visits recorded in the diary.</p>
+      <button type="button" id="fam-restore" class="ghost danger">Restore the 12 sample people</button>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Prototype. All people are made up. Data stays on this device.</p>
+  </footer>
+
+  <script src="/static/common.js"></script>
+  <script src="/static/families.js"></script>
+</body>
+</html>

@@ -287,3 +287,56 @@ def test_new_devanagari_name_is_spelled_in_latin_for_english(v):
     v.say("haan")
     assert v.reply["say"].startswith("रामकली, रामपुर।")
     assert v.reply["say_en"].startswith("Ramakali, Rampur.")
+
+
+# --- found by tapping demo steps in every order, and from Sarvam's transcripts (29 Nov, late) ---
+
+def test_first_demo_step_always_starts_from_home(v):
+    v.say("Sunita Devi, BP 150 by 90")
+    assert v.step == "confirm"
+    r = engine.turn(v.state, {"kind": "typed", "text": "Sunita, Rampur, BP 130 by 80", "fresh": True}, DAY1)
+    assert r["say_en"].startswith("There are 2 Sunitas in Rampur.")
+
+
+def test_two_possible_people_neither_the_current_one_start_a_new_visit(v):
+    v.say("Chhotu ko teen din se bukhar hai")
+    said = v.say("Sunita, Rampur, BP 130 by 80")
+    assert said.startswith("रामपुर में दो सुनीता हैं।")
+    assert "symptoms" not in v.state["ctx"].get("fields", {})
+
+
+def test_another_person_with_an_impossible_reading_starts_a_new_visit(v):
+    v.say("Sunita Kumari, BP 130 by 80")
+    assert v.say("Sunita Devi, BP 410 by 90") == "बीपी 410 बाय 90 सुना। बीपी फिर से बोलिए।"
+    assert v.state["ctx"]["person_id"] == "p01"
+    assert v.say("140 by 90") == "सुनीता देवी, रामपुर। बीपी 140 बाय 90। सही है?"
+
+
+def test_unknown_person_with_a_full_description_does_not_merge_into_the_draft(v):
+    v.say("Mohan ka beta, Penta do ka teeka laga")
+    said = v.say("रामकली, पांचवां महीना, बीपी 120 बाय 80")
+    assert said == "रामकली आपकी सूची में नहीं हैं। नया नाम जोड़ूं?"
+    assert v.state["ctx"]["fields"] == {"bp": {"sys": 120, "dia": 80}, "month": 5}
+
+
+@pytest.mark.parametrize("correction", ["arey nahi, BP 150 by 90", "sorry, BP 150 by 90 hai", "accha BP 150 by 90"])
+def test_a_correction_that_opens_with_a_filler_word_is_still_a_correction(v, correction):
+    v.say("Sunita Devi, saatvaan mahina, BP 140 by 90")
+    assert v.say(correction) == "बीपी 150 बाय 90। सही है?"
+    assert v.state["ctx"]["person_id"] == "p01"
+
+
+def test_first_offered_slot_can_be_picked_by_position(v):
+    v.say("Sunita Devi, BP 150 by 90")
+    v.say("haan")
+    v.say("nahi")
+    assert v.say("pehla wala").endswith("सुनीता देवी, आज दोपहर 3 बजे, पीएचसी रामपुर। पर्ची तैयार है।")
+
+
+def test_last_screen_of_a_visit_still_says_whose_it_was(v):
+    case_a(v)
+    assert v.reply["screen"]["kind"] == "slip"
+    assert v.reply["screen"]["person_id"] == "p01"
+    assert v.reply["screen"]["note"].startswith("Found in the ASHA's list · Rampur")
+    v.say("aaj ka saar")
+    assert "person_id" not in v.reply["screen"]

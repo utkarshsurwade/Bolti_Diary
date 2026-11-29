@@ -75,3 +75,32 @@ def test_recorded_clips_play_without_key(monkeypatch):
 def test_every_indexed_clip_exists():
     for text, name in speech._INDEX.items():
         assert (speech.AUDIO_DIR / name).is_file(), text
+
+
+def test_saaras_sends_a_bare_content_type(monkeypatch):
+    """Chrome reports "audio/webm;codecs=opus"; Sarvam only accepts the bare type."""
+    sent = {}
+
+    class Reply:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"transcript": "हाँ।"}
+
+    def fake_post(url, headers, files, data, timeout):
+        sent.update(files=files, data=data)
+        return Reply()
+
+    monkeypatch.setenv("SARVAM_API", "k")
+    monkeypatch.setattr(speech.httpx, "post", fake_post)
+    assert speech.saaras(b"audio", "audio/webm;codecs=opus") == "हाँ।"
+    assert sent["files"]["file"][0] == "speech.webm" and sent["files"]["file"][2] == "audio/webm"
+    speech.saaras(b"audio", "audio/mp4")
+    assert sent["files"]["file"][0] == "speech.m4a" and sent["files"]["file"][2] == "audio/mp4"
+    assert sent["data"]["language_code"] == "hi-IN"
+
+
+def test_status_names_the_voices(monkeypatch):
+    s = client(monkeypatch).get("/api/status").json()
+    assert s["tts_voice"] == "bulbul:v4-flash / ritu_hi_medical" and s["stt_model"] == "saaras:v4"

@@ -4,6 +4,8 @@
 
 Bolti Diary is a voice-first phone web app for ASHA workers, India's village health workers. At a home visit she says what she found, in Hindi or mixed Hindi and English. The app reads it back, asks the danger-sign questions aloud, says how urgent it is, books the visit at the Primary Health Centre (PHC) by voice, and writes the diary entry and referral slip for her. The next morning it reads out her due list, rechecks high-risk people, and flags anyone who missed the PHC to her supervisor (the ANM).
 
+**Who uses it:** the health worker, on her own phone, at the doorstep. Not patients or doctors.
+
 Built for **Build for Bharat** (Scaler × Wispr Flow), theme: Healthcare access.
 
 ## Run it
@@ -14,16 +16,36 @@ docker compose up --build
 
 Open http://localhost:3000. No API keys or `.env` file are needed: the whole flow works without them.
 
-- **Voice in:** Chrome's built-in speech recognition (Hindi). Use Chrome on Android or desktop.
-- **Voice out:** recorded Sarvam Bulbul clips where available, otherwise the phone's own Hindi voice. The text of every line is always on screen.
-- **No microphone?** Open **Demo mode and testing** at the bottom and tap the sample sentences, or type in the box. Hinglish typing works too ("Sunita Devi, BP 140 by 90").
-- **Language:** the screens are in English. The app speaks Hindi, and each spoken line is shown in Hindi with its English meaning underneath.
+## Try it in one minute
+
+1. **Watch:** press **▶ Play the full story** in the demo panel. The app runs two home visits and the next morning's follow-up by itself, speaking Hindi, with the English meaning under every line.
+2. **Tap:** open a case in the demo panel and tap its steps in order. Each step is a sentence the health worker would say.
+3. **Talk:** tap the microphone and speak in Hindi or Hinglish, for example "Sunita Devi, saatvaan mahina, BP 140 by 90, pairon mein soojan". You can also type the same sentence.
+
+The intro at the top of the page explains the words you will see (ASHA, PHC, ANM, 102/108).
+
+### What is on the pages
+
+- **Diary** (`/`): the conversation. A big microphone, the app's reply in Hindi and English, and buttons that mean the same as speaking.
+- **Families** (`/families`): the ASHA's register of the people she looks after (12 made-up people to start), with what is due for each: appointments, rechecks, vaccines. You can add, change and remove people. When she says a name in the diary, or just "Mohan's son", the app looks the person up here.
+- **Demo panel** (on the Diary page): the cases, and the app's own clock. The health centre gives appointments from 9 am to 5 pm, so the demo can pretend it is morning (or evening, to see the after-hours path) and can jump to the next day.
+
+### Voice
+
+Open **Voice settings** under the microphone to choose:
+
+| | Options |
+|---|---|
+| Listening (voice in) | **Sarvam Saaras** (needs the Sarvam key; works in any browser; stops when you pause) or **Chrome's speech recognition** (free, no key, Chrome only) |
+| Speaking (voice out) | **Sarvam Bulbul** (a natural Hindi voice) or **this device's own voice** |
+
+With **no key**, listening uses Chrome and speaking uses the recorded Sarvam clips in this repo. Every line of the demo is recorded, so "Play the full story" speaks in the same natural voice on any machine. Lines outside the demo fall back to the device's voice, and the Sarvam choices say "key not set". The text of every line is always on screen.
 
 Phones only allow the microphone over HTTPS (or on `localhost`).
 
 ### Optional: Sarvam key
 
-Copy `.env.example` to `.env` and set `SARVAM_API`. With a key, lines without a recorded clip are spoken live by Sarvam Bulbul, and "Use Sarvam speech recognition" in demo mode uses Sarvam Saaras. Without a key the status line says "Sarvam key not set" and everything else works.
+Copy `.env.example` to `.env` and set `SARVAM_API`. With a key, every line is spoken live by Sarvam Bulbul and Sarvam Saaras becomes the default for listening.
 
 ### Without Docker
 
@@ -33,30 +55,21 @@ python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/pytest
 ```
 
-## Try it: Case A
-
-Tap the microphone and say (or tap in demo mode):
-
-1. "Sunita Devi, saatvaan mahina, BP 140 by 90, pairon mein soojan, iron ki goli khatam."
-2. The app reads it back. Correct it by voice: "Nahi, BP 150 by 90."
-3. "Haan." The screen turns red: PHC today. 102 and 108 buttons open the phone's dialler.
-4. "Gaadi chahiye?" → "Haan." Then pick a slot: "Teen baje." You get a token and a referral slip.
-
-Also try: a child with fever ("Chhotu ko teen din se bukhar hai, khansi bhi hai"), two people with the same name ("Sunita, Rampur, BP 130 by 80"), an impossible reading ("BP 410 by 90"), and the next morning (demo mode → Next day → "Aaj ki list").
-
 ## How it works
 
 ```
-Phone browser (app.js)                 Python server (FastAPI)
-  mic → Chrome recognition (hi-IN)       /api/turn  engine.py: conversation state machine
-  transcript + stored state  ─────────▶             parser.py: Hindi/Hinglish → fields
-  plays clips, shows screens ◀─────────             people.py, triage.py, booking.py, followup.py
-  keeps people and visits in localStorage /api/tts  recorded clip → cache → Sarvam Bulbul (key)
-                                          /api/stt  Sarvam Saaras (key)
+Phone browser                             Python server (FastAPI)
+  mic → Sarvam Saaras or Chrome (hi-IN)     /api/turn      engine.py: conversation state machine
+  transcript + stored state  ───────────▶                  parser.py: Hindi/Hinglish → fields
+  plays clips, shows screens ◀───────────                  people.py, triage.py, booking.py, followup.py
+  keeps people and visits in localStorage   /api/families  the register, with what is due
+                                            /api/people    add, change, remove a person
+                                            /api/tts       recorded clip → cache → Sarvam Bulbul (key)
+                                            /api/stt       Sarvam Saaras (key)
 ```
 
 - **Rule-based understanding, no LLM.** It cannot invent a value. Every value is read back before anything is saved or checked, and readings outside sane ranges are asked again.
-- **The server keeps no patient data.** People and visits live in the phone's browser and travel with each turn.
+- **The server keeps no patient data.** People and visits live in the phone's browser and travel with each request.
 - **Every paid service has a free fallback**, so the app runs on the organisers' copy with no keys.
 
 See [architecture.md](architecture.md) for the full design.
@@ -66,10 +79,11 @@ See [architecture.md](architecture.md) for the full design.
 | Real | Simulated |
 |---|---|
 | Voice in and out, Hindi and Hinglish, both scripts | PHC slots and tokens (no real booking system) |
-| Read-back, correction by voice, discard | The 12 people in the app are made up |
-| Danger-sign questions and red / yellow / green result | The "ANM ko batayein" list is shown, not sent |
+| Read-back, correction by voice, discard | The 12 people the app starts with are made up |
+| Danger-sign questions and red / yellow / green result | The list for the ANM is shown, not sent |
 | Booking, moving and cancelling by voice | Call buttons open the dialler; nothing dials by itself |
-| Due list, rechecks, day summary, register text, CSV | |
+| Due list, rechecks, day summary, register text, CSV | The demo's clock (it can also use the real one) |
+| The register of families: add, change, remove | |
 
 **The check rules are samples for a prototype, not medical guidance.** Before any pilot they must be replaced by the official protocols ASHAs are trained on and reviewed by a medical officer. The app never names a disease or a medicine; it only says how soon to go to the PHC. The app's voice is AI-generated (Sarvam Bulbul).
 
@@ -80,13 +94,19 @@ app/
   main.py        FastAPI app and endpoints
   engine.py      conversation state machine
   parser.py      Hindi and Hinglish text → fields (Devanagari and Latin)
-  people.py      sample people, name matching, same-name handling
+  people.py      the register: sample people, name matching, add / change / remove
   triage.py      danger-sign questions and result levels
   booking.py     slots, tokens, referral slip, moving and cancelling
-  followup.py    rechecks, due list, ANM list, day summary, CSV
-  lines.py       every spoken line, in Devanagari
+  followup.py    rechecks, due list, ANM list, day summary, CSV, the Families view
+  lines.py       every spoken line, in Devanagari, with its English meaning
   speech.py      Sarvam Bulbul and Saaras, clip cache
-  static/        index.html, styles.css, app.js, audio/
-scripts/make_clips.py   renders the fixed lines with Bulbul (needs the key, run once)
-tests/                  pytest: parser, rules, Cases A, B and C turn by turn, API
+  static/
+    index.html, app.js          the Diary page
+    families.html, families.js  the Families page
+    common.js                   storage, the app clock, server calls
+    demo.json                   the demo cases (also replayed by the tests)
+    styles.css
+    audio/                      recorded voice clips
+scripts/make_clips.py   records the fixed lines and every demo reply with Bulbul (needs the key)
+tests/                  pytest: parser, rules, conversation, register, API, and a replay of demo.json
 ```

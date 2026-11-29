@@ -2,7 +2,7 @@
 
 Bolti Diary is a voice-first phone web app for ASHA workers. At a home visit she speaks what she found in Hindi or Hinglish. The app reads it back, asks the danger-sign questions, says how urgent it is, books the PHC visit by voice, and writes the diary entry and referral slip for her.
 
-This document describes how the prototype is built. Status: design, written before the code. Where a value is a default we chose rather than a fact, it says so.
+This document describes how the prototype is built. Status: built and tested; it was first written as the design and has been updated to match the code. Where a value is a default we chose rather than a fact, it says so.
 
 Terms: **ASHA** = Accredited Social Health Activist, the village health worker. **PHC** = Primary Health Centre. **ANM** = Auxiliary Nurse Midwife, the ASHA's supervisor.
 
@@ -38,12 +38,15 @@ Two rules hold everywhere:
 
 | File | Job |
 |---|---|
-| `index.html` | One page. Marked `lang="hi" translate="no"` with `<meta name="google" content="notranslate">`, so Chrome does not translate the Hindi into English. |
-| `styles.css` | Large text (20 px and up), touch targets of 56 px and up, high contrast, red, yellow and green result screens. |
-| `app.js` | Microphone button and speech recognition, audio playback, screens, demo mode, typing box, local storage, and the "heard log" used in voice testing. |
+| `index.html` | The diary page. The screens are in English; every spoken line is shown in Hindi with its English meaning underneath. Marked `translate="no"` with `<meta name="google" content="notranslate">`, so Chrome does not translate the Hindi. |
+| `families.html`, `families.js` | The Families page at `/families`: the ASHA's register, with what is due for each person, and adding, changing and removing people. |
+| `common.js` | Shared by both pages: local storage, the app clock (demo morning, demo evening or the real clock; day 1 to 3) and server calls. |
+| `app.js` | The diary page: microphone and speech recognition (Sarvam Saaras or Chrome), audio playback, screens, voice settings, the demo panel with "Play the full story", the typing box, and the heard log used in voice testing. |
+| `demo.json` | The demo cases: what the ASHA says at each step, what it means, and what the app should answer. Read by the demo panel, by `scripts/make_clips.py` and by `tests/test_demo.py`, so the three cannot drift apart. |
+| `styles.css` | Large text (about 20 px), touch targets of 44 to 56 px, high contrast, red, yellow and green result screens, a two-column layout on laptops. |
 | `audio/` | Recorded Bulbul clips and `index.json`, which maps each line's text to its file. |
 
-`app.js` is deliberately thin. For each turn it sends the transcript and the current state to `/api/turn`, then plays and shows what comes back.
+The browser code is deliberately thin. For each turn it sends the transcript and the stored state to `/api/turn`, then plays and shows what comes back.
 
 ### Server: `app/`
 
@@ -63,8 +66,8 @@ Two rules hold everywhere:
 
 | Path | Job |
 |---|---|
-| `scripts/make_clips.py` | Renders every fixed line, and every full sentence of the demo cases, with Bulbul and writes `static/audio/`. Run once by a developer with the key. The clips are committed, so nobody else needs the key. |
-| `tests/` | `pytest` suites for the parser, rules, booking, follow-up, and Cases A, B and C replayed turn by turn. |
+| `scripts/make_clips.py` | Records every fixed line and every reply in the demo cases with Bulbul into `static/audio/`, and removes clips for lines the app no longer says. Run by a developer with the key. The clips are committed, so nobody else needs the key. |
+| `tests/` | `pytest` suites for the parser, the rules, the conversation (Cases A, B and C turn by turn, and every bug found in testing), the Families register, the API, and a replay of `demo.json`. |
 
 ## 4. One turn, end to end
 
@@ -109,27 +112,32 @@ Request:
 
 ```json
 {
-  "input": { "kind": "speech", "text": "सुनीता देवी, सातवां महीना, बीपी 140 बाय 90" },
+  "input": { "kind": "speech", "text": "सुनीता देवी, सातवां महीना, बीपी 140 बाय 90", "fresh": false },
   "state": { "...": "the state object from the previous reply" },
   "now": "2026-11-30T10:42:00+05:30"
 }
 ```
 
-`input.kind` is `speech`, `typed` or `tap` (a demo or fallback button, with `text` set to the button's reply). `now` comes from the phone, so slots follow the user's clock and time zone, not the server's.
+`input.kind` is `speech`, `typed` or `tap` (an on-screen button, with `text` set to the reply it stands for), `person` (open a visit for a person by id, from the Families page or the due list), or `start`, `home` and `reset`. `fresh` starts from the home screen whatever the conversation was doing; the first step of a demo case sets it. `now` comes from the phone, so slots follow the user's clock and time zone, not the server's.
 
 Response:
 
 ```json
 {
   "say": "सुनीता देवी, रामपुर। सातवां महीना। बीपी 140 बाय 90। … सही है?",
-  "clip_url": "/api/tts?text=…&sig=…",
-  "screen": { "kind": "confirm", "fields": { "...": "..." }, "level": null, "buttons": ["हां", "नहीं"] },
+  "say_en": "Sunita Devi, Rampur. 7th month. BP 140/90. … Is that right?",
+  "parts": [{ "text": "…", "en": "…", "clip_url": "/api/tts?text=…&sig=…" }],
+  "screen": { "kind": "confirm", "title": "Sunita Devi, Rampur", "note": "Found in the ASHA's list · …", "rows": ["7th month", "BP 140/90"], "level": null, "buttons": [{ "label": "Yes, it's correct", "text": "हां" }] },
   "listen": true,
   "state": { "...": "new state for the browser to store" }
 }
 ```
 
-`listen` tells the browser whether to reopen the microphone after the line has played.
+`parts` holds each spoken sentence with its own clip, so recorded clips can be reused across replies. `clip_url` is `null` when there is no clip and no key; the browser then uses the device voice at once. A button shows its English `label` and sends its `text`, so tapping and speaking take the same path. `listen` tells the browser whether to reopen the microphone after the line has played.
+
+### `POST /api/families` and `POST /api/people`
+
+`/api/families` takes `{state, now}` and returns the state (seeded with the sample list on a first visit) plus a view of the register: each person with what is due (appointments, rechecks, vaccines, flags for the ANM) and the last visit. `/api/people` takes `{action: "add" | "update" | "remove", person, state, now}`, checks the form (a mistake comes back as `422 {"error": "…"}` in plain words) and returns the new state and view. Like `/api/turn`, both work only on the state the browser sent.
 
 ### `GET /api/tts?text=…&sig=…`
 
@@ -139,11 +147,11 @@ Returns an MP3 for a line the server produced. It looks in three places in order
 
 ### `POST /api/stt` (multipart audio)
 
-Sends recorded audio (WebM from the browser, at most 30 seconds) to Sarvam Saaras with `language_code=hi-IN` and the names of her people as key terms, and returns `{"text": "…"}`. Without a key it returns `503 {"error": "key not set"}` and the browser stays on Chrome's recognition. Only built if build step 10 goes ahead.
+Sends recorded audio (WebM or MP4 from the browser, at most 30 seconds) to Sarvam Saaras (`saaras:v4`, `language_code=hi-IN`, `mode=transcribe`) and returns `{"text": "…"}`. The content type is sent without parameters: Sarvam rejects `audio/webm;codecs=opus`, which is what Chrome's recorder reports, but accepts `audio/webm`. Without a key it returns `503 {"error": "key not set"}` and the browser stays on Chrome's recognition.
 
 ### `GET /api/status`
 
-Returns `{"sarvam": true|false}`, so the page can show "Sarvam key not set" and choose its voice-in path.
+Returns `{"sarvam": true|false, "saaras": true|false, "recorded_clips": n, …}`, so the voice settings can say "Sarvam key not set" and offer only what works.
 
 ## 7. Understanding speech: `parser.py`
 
@@ -197,24 +205,28 @@ These are sample rules for the prototype, not medical guidance. The app never na
 
 ### Voice in
 
+The person chooses in **Voice settings** on the diary page. The default is the first one that is available.
+
 | Order | Engine | When |
 |---|---|---|
-| 1 | Sarvam Saaras via `/api/stt` | Only if `SARVAM_API` is set and Saaras is enabled |
-| 2 | Chrome's Web Speech API, `lang = "hi-IN"` | Default everywhere it exists |
-| 3 | Typing box and tap buttons | No microphone, no speech support, or the user prefers it |
+| 1 | Sarvam Saaras via `/api/stt` | When `SARVAM_API` is set. The browser records, watches the sound level to stop about 1.4 seconds after she stops talking, and sends the clip. Works in any browser that can record. |
+| 2 | Chrome's Web Speech API, `lang = "hi-IN"` | Always in Chrome, with no key. The only choice on a server with no key. |
+| 3 | Typing box, on-screen buttons and demo steps | No microphone, no speech support, or the user prefers it |
 
-The browser stops listening while the app speaks and reopens the mic after playback ends. Every transcript goes into the heard log for testing.
+The browser stops listening while the app speaks and reopens the mic after playback ends, but only while she is answering by voice: a tap or typing turns that off. Silence is never sent as an answer. Every transcript goes into the heard log for testing.
+
+In a test on 29 Nov with 26 recordings of the test sentences (two synthetic voices), Saaras returned every sentence correctly except one number (130/80 heard as 130/82), which is the case the read-back exists for.
 
 ### Voice out
 
 | Order | Source | Notes |
 |---|---|---|
-| 1 | Recorded Bulbul clip in `static/audio/` | All fixed lines and every full sentence in the demo cases. Same voice on every phone, no key needed. |
+| 1 | Recorded Bulbul clip in `static/audio/` | All fixed lines and every reply in the demo cases, including "Play the full story" end to end (the demo clock makes its slot times and tokens the same on any date). Same voice on every phone, no key needed. |
 | 2 | Server cache | Lines generated live earlier. |
 | 3 | Live Bulbul through `/api/tts` | Only with a key. The result is cached. |
 | 4 | The device's Hindi voice | Prefers a voice whose name contains "Google", then any `hi-IN` voice. If playback ends much faster than the text could be spoken (about 0.03 s per character), the line counts as skipped and the next voice is tried. |
 
-The text of every line is always on screen, so a silent device still works.
+The person can also choose "This device's own voice" in Voice settings, which skips sources 1 to 3. The text of every line is always on screen, so a silent device still works.
 
 All spoken lines are written in Devanagari: Hindi voices, including Bulbul, read romanised Hindi badly.
 
@@ -275,11 +287,14 @@ Seed data: 12 made-up people in Rampur and Sonpur, including two Sunitas in Ramp
 
 | Level | What |
 |---|---|
-| Unit | Parser on every test sentence in both scripts, negation, corrections, ranges; name matching; triage tables; slot and token rules; follow-up rules. |
-| Conversation | Cases A, B and C replayed turn by turn through `engine.turn`, checking each spoken line and the final records. |
+| Unit | Parser on every test sentence in both scripts, negation, corrections, ranges, and the transcripts Sarvam Saaras really returned; name matching; triage tables; slot and token rules; follow-up rules. |
+| Conversation | Cases A, B and C replayed turn by turn through `engine.turn`, checking each spoken line and the final records; every bug found in hands-on testing is a test. |
+| Demo | `tests/test_demo.py` replays `demo.json`: the full story, each short case alone, in any order, and interrupting another case half way. It also checks that every demo line has a recorded clip. |
+| Register | Adding, changing and removing people; form mistakes; what the Families page shows as due. |
 | API | FastAPI test client: each endpoint with and without a key (Sarvam mocked). |
+| Browser | Headless Chromium runs "Play the full story", every case, the Families page and both layouts, with no console errors. Sarvam listening is tested end to end with a recording as the microphone. |
 | Start-up | `docker compose up` from a fresh clone with no `.env` shows the main screen. |
-| Voice | Manual: test sentences said three times on Android and iPhone; transcripts from the heard log become new parser tests. |
+| Voice | Manual: test sentences said on a laptop and a phone; transcripts from the heard log become new parser tests. |
 
 ## 16. Repository layout
 
@@ -295,9 +310,13 @@ app/
   lines.py
   speech.py
   static/
-    index.html
-    styles.css
+    index.html      the diary page
+    families.html   the Families page
+    common.js
     app.js
+    families.js
+    demo.json
+    styles.css
     audio/
 scripts/
   make_clips.py
@@ -317,7 +336,7 @@ docs/
 | Decision | Why | Cost |
 |---|---|---|
 | Rule-based parser, no LLM | Cannot invent a value; no key; instant; testable | Misses phrasings outside its word lists, which are then asked again |
-| Chrome recognition by default, Saaras optional | Only engine that works with no key on the organisers' copy | Chrome and Edge only; audio goes to Google; cannot take name hints |
+| Sarvam Saaras when a key is set, Chrome's recognition with no key | Chrome's is the only engine that works with no key on the organisers' copy; Saaras is more accurate with Hindi names and numbers and works in any browser | Two listening paths to keep working; Chrome's sends audio to Google and Saaras to Sarvam |
 | Recorded Bulbul clips first | Same natural voice on every phone, no key at run time | New sentences need the key or fall back to the device voice |
 | Stateless server, data in the browser | No patient data on the server; restarts lose nothing | The browser sends the whole state each turn (a few kilobytes) |
 | Python server, thin JavaScript client | Team's language; strong testing; good base for later speech models | Needs a server host for the live link, not static hosting |
@@ -325,9 +344,10 @@ docs/
 
 ## 18. Open items
 
-- Which Bulbul voice to use (five auditioned).
-- Whether to build Sarvam Saaras for voice in, decided after the phone voice test.
+- A voice test on an Android phone over HTTPS (it needs the live link).
 - Whether to add an optional LLM fallback for sentences the rules cannot read. If added, it runs on the server, only when its key is set, and its output goes through the same range checks and read-back.
+
+Settled since the design: the voice is Bulbul v4 Flash, "Ritu" (medical style); Sarvam Saaras is built and is the default listener when a key is set.
 
 <!-- Embedded diagram images. Regenerate from docs/diagrams/*.mmd. -->
 

@@ -557,10 +557,11 @@ _INTENTS = {
                         "aaj kya karna", "आज की लिस्ट", "आज का काम", "आज के काम", "लिस्ट"),
     "summary": phrases("aaj ka saar", "saar", "summary", "hisaab", "aaj ka hisaab", "din ka saar",
                        "आज का सार", "सार", "हिसाब", "समरी"),
-    "cancel": phrases("cancel", "radd", "kainsal", "कैंसल", "रद्द"),
+    "cancel": phrases("cancel", "radd", "kainsal", "kainsil", "kensal", "cancil", "कैंसल", "कैंसिल", "केंसल", "केंसिल",
+                      "कैन्सल", "कैन्सिल", "रद्द"),
     "move": phrases("kar do", "badal do", "badlo", "shift", "move", "कर दो", "बदल दो", "बदलो"),
-    "appointment": phrases("appointment", "apointment", "booking", "time", "अपॉइंटमेंट", "अपॉइंटमेंट", "बुकिंग",
-                           "टाइम"),
+    "appointment": phrases("appointment", "apointment", "booking", "time", "अपॉइंटमेंट", "अप्वाइंटमेंट", "अपोइंटमेंट",
+                           "एपॉइंटमेंट", "अपाइंटमेंट", "बुकिंग", "टाइम"),
     "recheck": phrases("recheck", "dobara", "phir se dekh", "दोबारा", "रीचेक"),
 }
 
@@ -658,8 +659,10 @@ _NAME_STOP = {skeleton(w) for w in (
 # Words that often open a sentence but are not part of a name ("Aaj Sumitra Tai aayi thi").
 _NAME_LEAD = {skeleton(w) for w in (
     "aaj", "kal", "abhi", "haan", "ha", "to", "toh", "ek", "yeh", "ye", "wo", "woh", "mere", "meri", "hamare",
-    "naya", "nayi", "visit", "आज", "कल", "अभी", "हां", "हाँ", "तो", "एक", "ये", "यह", "वो", "मेरे", "मेरी",
-    "नया", "नई", "विज़िट")}
+    "naya", "nayi", "visit", "arey", "are", "arre", "accha", "achha", "oh", "sorry", "wait", "ruko", "suno",
+    "dekho", "matlab", "didi", "madam", "ji", "jee", "namaste", "hello",
+    "आज", "कल", "अभी", "हां", "हाँ", "तो", "एक", "ये", "यह", "वो", "मेरे", "मेरी", "नया", "नई", "विज़िट",
+    "अरे", "अच्छा", "सुनो", "देखो", "मतलब", "दीदी", "जी", "नमस्ते")}
 
 
 def leading_name(text: str) -> str:
@@ -672,9 +675,37 @@ def leading_name(text: str) -> str:
             continue
         if not sk or sk in _NAME_STOP or sk.isdigit() or any(c.isdigit() for c in sk):
             break
-        if any((sk,) in plist for plist in SYMPTOMS.values()) or sk in _MONTH or sk in _ORDINALS:
+        if sk in _VOCAB:  # a word the parser gives a meaning to is never part of a name
             break
         words.append(w.strip(" ,"))
         if len(words) == 3:
             break
     return " ".join(words).strip()
+
+
+def latin_name(name: str) -> str:
+    """A Devanagari name spelled in Latin letters for English text: "रामकली" -> "Ramakali"."""
+    if not re.search(r"[\u0900-\u097F]", name):
+        return name
+    out = deva_to_latin(name).replace("aa", "a").replace("ii", "i").replace("uu", "u")
+    return " ".join(w[:1].upper() + w[1:] for w in out.split())
+
+
+def _vocabulary() -> set[str]:
+    """Every word the parser gives a meaning to. None of them can be part of a person's name."""
+    words: set[str] = (set(_NUMBER_WORDS) - _AMBIGUOUS) | set(_ORDINALS) | _MONTH | _WEIGHT | _DAYS | _WEEKS | _BAJE \
+        | _HALF | _QUARTER_PAST | _QUARTER_TO | _BP_JOIN | _NAME_STOP
+    lists = [YES, NO, DONT_KNOW, DISCARD, NEGATION, _NEED, _GIVEN, _VACCINE_WORD, _GIVEN_VACCINE, _BP, _UPPER, _LOWER,
+             _STOOL, _SINCE_YESTERDAY, _SINCE_TODAY]
+    for group in (SYMPTOMS, MEDICINES, VACCINES, _INTENTS, _ORDINAL_PICK, _GROUP_WORDS):
+        lists.extend(group.values())
+    for plist in lists:
+        for phrase in plist:
+            words.update(phrase)
+    words.update(skeleton(w) for w in (
+        "weight", "vajan", "wazan", "pairon", "pair", "mein", "bhi", "bahut", "thoda", "hua", "hui", "gaya", "gayi",
+        "वज़न", "वजन", "पैरों", "पैर", "में", "भी", "बहुत", "थोड़ा", "हुआ", "हुई", "गया", "गई"))
+    return words - {""}
+
+
+_VOCAB = _vocabulary()
