@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="hi" translate="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="google" content="notranslate">
+  <meta name="theme-color" content="#7a2e0e">
+  <meta name="description" content="Bolti Diary: a voice-first visit diary for ASHA workers. Speak the visit in Hindi; the app reads it back, checks danger signs, books the PHC and writes the record.">
+  <title>Bolti Diary</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%237a2e0e'/%3E%3Cpath d='M32 12a9 9 0 0 0-9 9v12a9 9 0 0 0 18 0V21a9 9 0 0 0-9-9zm-15 21h5a10 10 0 0 0 20 0h5a15 15 0 0 1-12.5 14.8V54h-5v-6.2A15 15 0 0 1 17 33z' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body class="notranslate">
+  <header class="top">
+    <div class="brand">
+      <span class="brand-name">बोलती डायरी</span>
+      <span class="brand-sub">Bolti Diary · दीदी बोले, डायरी लिखे</span>
+    </div>
+    <button id="home-btn" class="ghost" type="button" aria-label="होम">होम</button>
+  </header>
+
+  <main>
+    <section id="card" class="card" aria-live="polite">
+      <div id="level" class="level" hidden></div>
+      <h1 id="title" class="title"></h1>
+      <p id="say" class="say">लोड हो रहा है…</p>
+      <ul id="rows" class="rows"></ul>
+      <div id="extra"></div>
+      <div id="calls" class="calls" hidden>
+        <a class="call call-102" href="tel:102">102 गाड़ी</a>
+        <a class="call call-108" href="tel:108">108 एम्बुलेंस</a>
+      </div>
+      <div id="buttons" class="buttons"></div>
+    </section>
+
+    <p id="heard" class="heard" hidden></p>
+    <p id="notice" class="notice" hidden></p>
+
+    <div class="mic-row">
+      <button id="mic" class="mic" type="button" aria-label="बोलिए">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3.5 3.5 0 0 0-3.5 3.5v6a3.5 3.5 0 0 0 7 0v-6A3.5 3.5 0 0 0 12 2zm-6.5 9.5H7a5 5 0 0 0 10 0h1.5a6.5 6.5 0 0 1-5.75 6.46V21h-1.5v-3.04A6.5 6.5 0 0 1 5.5 11.5z"/></svg>
+      </button>
+      <p id="mic-hint" class="mic-hint">माइक दबाकर बोलिए</p>
+    </div>
+
+    <form id="type-form" class="type-form" autocomplete="off">
+      <label for="type-input" class="sr-only">लिखकर भेजें</label>
+      <input id="type-input" type="text" enterkeyhint="send" placeholder="या यहां लिखिए (Hinglish भी चलेगा)">
+      <button type="submit">भेजें</button>
+    </form>
+
+    <details id="demo" class="demo">
+      <summary>डेमो मोड और जांच</summary>
+      <p class="demo-note">बिना माइक के पूरा फ़्लो चलाने के लिए वाक्य दबाइए।</p>
+      <div class="chips" id="chips"></div>
+      <div class="demo-row">
+        <span id="day-label" class="day-label"></span>
+        <button type="button" id="next-day" class="ghost">अगला दिन →</button>
+        <button type="button" id="today" class="ghost">आज</button>
+      </div>
+      <div class="demo-row">
+        <button type="button" id="reset" class="ghost danger">सारा डेटा मिटाएं</button>
+        <label class="toggle"><input type="checkbox" id="use-saaras"> Sarvam से सुनें</label>
+      </div>
+      <h2 class="small-head">सुना गया (heard log)</h2>
+      <pre id="log" class="log"></pre>
+      <button type="button" id="copy-log" class="ghost">लॉग कॉपी करें</button>
+    </details>
+  </main>
+
+  <footer class="foot">
+    <p id="status" class="status"></p>
+    <p>सैंपल नियम, डॉक्टरी सलाह नहीं। सारे लोग काल्पनिक हैं। डेटा इसी फ़ोन में रहता है। आवाज़ AI से बनी है (Sarvam Bulbul)।</p>
+    <p lang="en">Sample rules, not medical advice · made-up people · data stays on this phone · AI-generated voice</p>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

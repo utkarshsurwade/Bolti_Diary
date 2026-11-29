@@ -223,3 +223,6 @@ __marimo__/
 .streamlit/secrets.toml
 
 plan.md
+# Local
+.DS_Store
+cache/

@@ -1,0 +1,170 @@
+"""Cases A, B and C from the plan, replayed turn by turn through engine.turn."""
+from datetime import datetime, timedelta
+
+import pytest
+
+from app import engine
+
+DAY1 = datetime.fromisoformat("2026-11-30T14:10:00+05:30")
+DAY2 = datetime.fromisoformat("2026-12-01T09:10:00+05:30")
+
+
+class Visit:
+    def __init__(self):
+        self.state = engine.turn(None, {"kind": "start"}, DAY1)["state"]
+        self.reply = None
+
+    def say(self, text, now=DAY1):
+        self.reply = engine.turn(self.state, {"kind": "speech", "text": text}, now)
+        self.state = self.reply["state"]
+        return self.reply["say"]
+
+    @property
+    def step(self):
+        return self.state["step"]
+
+    @property
+    def db(self):
+        return self.state["db"]
+
+
+@pytest.fixture
+def v():
+    return Visit()
+
+
+def case_a(v):
+    assert v.say("Sunita Devi, saatvaan mahina, BP 140 by 90, pairon mein soojan, iron ki goli khatam.") == \
+        "सुनीता देवी, रामपुर। सातवां महीना। बीपी 140 बाय 90। सूजन। आयरन की गोली चाहिए। सही है?"
+    assert v.say("Nahi, BP 150 by 90.") == "बीपी 150 बाय 90। सही है?"
+    said = v.say("Haan.")
+    assert said == "ध्यान दें। बीपी ज़्यादा है और सूजन है। आज ही पीएचसी ले जाना ज़रूरी है। गाड़ी चाहिए?"
+    assert v.reply["screen"]["level"] == "red" and v.reply["screen"]["call"]
+    said = v.say("Haan.")
+    assert said.startswith("102 का बटन दबाइए। पर्ची पर गाड़ी लिख दी। पीएचसी रामपुर में आज दोपहर 3 बजे या साढ़े 3 बजे।")
+    said = v.say("Teen baje.")
+    assert said.endswith("सुनीता देवी, आज दोपहर 3 बजे, पीएचसी रामपुर। पर्ची तैयार है।")
+    assert v.step == "home"
+
+
+def case_b(v):
+    assert v.say("छोटू को तीन दिन से बुखार है, खांसी भी है") == "छोटू, सोनपुर। तीन दिन से बुखार। खांसी। सही है?"
+    assert v.say("हां") == "बच्चा दूध या खाना ले रहा है?"
+    assert v.say("हां") == "सांस तेज़ चल रही है?"
+    assert v.say("नहीं") == "झटके आए, या बच्चा बहुत सुस्त है?"
+    assert v.say("नहीं") == ("तीन दिन से बुखार है। कल पीएचसी में दिखाएं। "
+                            "पीएचसी सोनपुर में कल सुबह 10 बजे या 11 बजे। कौन सा बुक करूं?")
+    assert v.say("दस बजे").endswith("छोटू, कल सुबह 10 बजे, पीएचसी सोनपुर। गाड़ी चाहिए?")
+    assert v.say("हां") == "पर्ची पर 102 गाड़ी लिख दी।"
+
+
+def test_case_a(v):
+    case_a(v)
+    visit = v.db["visits"][0]
+    assert visit["fields"]["bp"] == {"sys": 150, "dia": 90}
+    assert visit["result_level"] == "red"
+    appt = v.db["appointments"][0]
+    assert appt["time"].startswith("2026-11-30T15:00") and appt["transport"] == "102"
+    assert v.reply["screen"]["kind"] == "slip"
+
+
+def test_visit_is_saved_at_haan_even_if_she_stops(v):
+    v.say("Sunita Devi, BP 150 by 90")
+    v.say("haan")
+    assert len(v.db["visits"]) == 1
+    v.say("rehne do")
+    assert len(v.db["visits"]) == 1 and v.db["appointments"] == []
+
+
+def test_case_b(v):
+    case_b(v)
+    appt = v.db["appointments"][0]
+    assert appt["time"].startswith("2026-12-01T10:00") and appt["transport"] == "102"
+
+
+def test_case_c_next_morning(v):
+    case_a(v)
+    case_b(v)
+    said = v.say("aaj ki list", DAY2)
+    assert said.startswith("आज चार काम हैं। पहले सुनीता देवी, रामपुर: कल पीएचसी का अपॉइंटमेंट था, बीपी दोबारा देखना है।")
+    assert v.say("haan", DAY2) == "सुनीता देवी कल पीएचसी गई थी?"
+    assert v.say("Nahi.", DAY2) == "बीपी कितना है?"
+    assert v.say("145 by 92.", DAY2) == "बीपी 145 बाय 92। सही है?"
+    assert v.say("Haan.", DAY2) == "गोली रोज़ ले रही है?"
+    assert v.say("Haan.", DAY2) == ("बीपी अभी भी ज़्यादा है और पीएचसी नहीं गई। एएनएम को बताने की लिस्ट में जोड़ दिया। "
+                                   "आज का टाइम देखूं?")
+    v.say("Haan", DAY2)
+    assert v.say("Do baje.", DAY2).endswith("सुनीता देवी, आज दोपहर 2 बजे, पीएचसी रामपुर। गाड़ी चाहिए?")
+    assert v.say("Haan.", DAY2) == "पर्ची पर 102 गाड़ी लिख दी।"
+    assert v.db["appointments"][0]["status"] == "missed"
+    assert [f["person_id"] for f in v.db["anm"]] == ["p01"]
+    # Move, then cancel Chhotu's booking by voice; the slot is freed.
+    assert v.say("Chhotu ka appointment 11 baje kar do.", DAY2).startswith("छोटू का अपॉइंटमेंट अब आज सुबह 11 बजे।")
+    assert v.say("Chhotu ka appointment cancel karo.", DAY2) == "छोटू का आज सुबह 11 बजे का अपॉइंटमेंट कैंसल करूं?"
+    assert v.say("haan", DAY2) == "छोटू का अपॉइंटमेंट कैंसल कर दिया।"
+    assert not [a for a in v.db["appointments"] if a["person_id"] == "p09" and a["status"] == "booked"]
+    said = v.say("aaj ka saar", DAY2)
+    assert said == "आज एक विज़िट हुआ। एक को पीएचसी भेजा। एएनएम को बताएं: सुनीता देवी।"
+    assert "सुनीता देवी" in v.reply["screen"]["summary"]["register"]
+
+
+def test_two_sunitas(v):
+    assert v.say("Sunita, Rampur, BP 130 by 80.") == \
+        "रामपुर में दो सुनीता हैं। सुनीता देवी, पति रमेश, या सुनीता कुमारी, पति सुरेश?"
+    assert v.say("Suresh wali") == "सुनीता कुमारी, रामपुर। बीपी 130 बाय 80। सही है?"
+
+
+def test_impossible_bp_is_asked_again(v):
+    assert v.say("Sunita Devi, BP 410 by 90") == "बीपी 410 बाय 90 सुना। बीपी फिर से बोलिए।"
+    assert v.say("140 by 90") == "सुनीता देवी, रामपुर। बीपी 140 बाय 90। सही है?"
+
+
+def test_bp_before_name_asks_name_then_bp(v):
+    assert v.say("BP 410 by 90") == "किसका विज़िट है? नाम बोलिए।"
+    assert v.say("Geeta Devi") == "बीपी 410 बाय 90 सुना। बीपी फिर से बोलिए।"
+
+
+def test_unknown_name_adds_person(v):
+    assert v.say("Ramkali, 5 mahina, BP 120 by 80") == "Ramkali आपकी सूची में नहीं हैं। नया नाम जोड़ूं?"
+    assert v.say("haan") == "Ramkali, रामपुर। पांचवां महीना। बीपी 120 बाय 80। सही है?"
+    assert any(p["name"] == "Ramkali" and p["group"] == "pregnant" for p in v.db["people"])
+
+
+def test_vaccine_visit_saves_without_check(v):
+    assert v.say("Mohan ka beta, Penta do ka teeka laga.") == "गोलू, सोनपुर। पेंटा 2 का टीका लगा। सही है?"
+    assert v.say("haan") == "विज़िट लिख लिया।"
+    golu = next(p for p in v.db["people"] if p["id"] == "p10")
+    assert golu["vaccines_due"] == []
+
+
+def test_unclear_check_answer_is_asked_once_then_cautious(v):
+    v.say("Chhotu ko ek din se bukhar hai")
+    v.say("haan")
+    assert v.say("pata nahi kya") .startswith("आवाज़ साफ़ नहीं आई")
+    # "nahi" inside the reply: a clear answer
+    v2 = Visit()
+    v2.say("Chhotu ko ek din se bukhar hai")
+    v2.say("haan")
+    v2.say("hmm")
+    said = v2.say("hmm")
+    assert "ध्यान दें" in said  # unclear twice on "feeding" counts as a danger sign
+
+
+def test_silence_stops_reopening_the_mic(v):
+    r1 = engine.turn(v.state, {"kind": "speech", "text": ""}, DAY1)
+    r2 = engine.turn(r1["state"], {"kind": "speech", "text": ""}, DAY1)
+    assert r1["listen"] is True and r2["listen"] is False
+    assert "सुनीता देवी, सातवां महीना" in r2["say"]
+
+
+def test_after_hours_red_gets_emergency_token(v):
+    late = DAY1.replace(hour=18)
+    v.say("Sunita Devi, BP 160 by 100", late)
+    v.say("haan", late)
+    said = v.say("nahi", late)
+    assert "इमरजेंसी टोकन" in said and v.step == "home"
+
+
+def test_state_from_an_old_version_starts_fresh():
+    r = engine.turn({"v": 0}, {"kind": "speech", "text": "aaj ki list"}, DAY1)
+    assert r["state"]["v"] == engine.VERSION

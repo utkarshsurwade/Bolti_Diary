@@ -1,0 +1,57 @@
+from fastapi.testclient import TestClient
+
+from app import main, speech
+
+
+def client(monkeypatch, key=""):
+    monkeypatch.setenv("SARVAM_API", key)
+    return TestClient(main.app)
+
+
+def test_page_is_marked_not_to_translate(monkeypatch):
+    r = client(monkeypatch).get("/")
+    assert r.status_code == 200
+    assert 'translate="no"' in r.text and 'content="notranslate"' in r.text
+
+
+def test_turn_without_key(monkeypatch):
+    c = client(monkeypatch)
+    r = c.post("/api/turn", json={"input": {"kind": "speech", "text": "Sunita Devi, BP 150 by 90"},
+                                  "now": "2026-11-30T11:00:00+05:30"}).json()
+    assert r["say"] == "सुनीता देवी, रामपुर। बीपी 150 बाय 90। सही है?"
+    assert r["parts"][0]["clip_url"].startswith("/api/tts?text=")
+    assert r["state"]["step"] == "confirm"
+
+
+def test_tts_rejects_unsigned_text(monkeypatch):
+    assert client(monkeypatch).get("/api/tts", params={"text": "kuch bhi", "sig": "0" * 32}).status_code == 403
+
+
+def test_tts_without_key_says_key_not_set(monkeypatch):
+    text = "कोई नई लाइन"
+    r = client(monkeypatch).get("/api/tts", params={"text": text, "sig": main.sign(text)})
+    assert r.status_code == 404 and r.json() == {"error": "key not set"}
+
+
+def test_tts_with_key_uses_bulbul(monkeypatch, tmp_path):
+    monkeypatch.setattr(speech, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(speech, "bulbul", lambda text: b"ID3fake")
+    text = "एक और लाइन"
+    r = client(monkeypatch, key="test").get("/api/tts", params={"text": text, "sig": main.sign(text)})
+    assert r.status_code == 200 and r.headers["content-type"] == "audio/mpeg"
+
+
+def test_stt_without_key(monkeypatch):
+    r = client(monkeypatch).post("/api/stt", files={"file": ("a.webm", b"x", "audio/webm")})
+    assert r.status_code == 503 and r.json() == {"error": "key not set"}
+
+
+def test_stt_with_key(monkeypatch):
+    monkeypatch.setattr(speech, "saaras", lambda audio, ct: "सुनीता देवी")
+    r = client(monkeypatch, key="test").post("/api/stt", files={"file": ("a.webm", b"x", "audio/webm")})
+    assert r.json() == {"text": "सुनीता देवी"}
+
+
+def test_status(monkeypatch):
+    assert client(monkeypatch).get("/api/status").json()["sarvam"] is False
+    assert client(monkeypatch, key="k").get("/api/status").json()["sarvam"] is True
