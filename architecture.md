@@ -177,7 +177,7 @@ These are sample rules for the prototype, not medical guidance. The app never na
 
 **Booking** (`booking.py`):
 
-- Slots are generated from the phone's clock. Default PHC hours are 9 am to 4 pm in half-hour slots, set in one place (`booking.py`); this is our default, not a real PHC's timetable.
+- Slots are generated from the phone's clock. Default PHC hours are 9 am to 5 pm in half-hour slots (last slot 4:30 pm), set in one place (`booking.py`); this is our default, not a real PHC's timetable.
 - A red result offers the next two slots today. After hours it gives an emergency token for now.
 - A yellow result offers two slots the next morning.
 - Tokens count up per PHC per day.
