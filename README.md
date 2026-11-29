@@ -16,13 +16,14 @@ Open http://localhost:3000. No API keys or `.env` file are needed: the whole flo
 
 - **Voice in:** Chrome's built-in speech recognition (Hindi). Use Chrome on Android or desktop.
 - **Voice out:** recorded Sarvam Bulbul clips where available, otherwise the phone's own Hindi voice. The text of every line is always on screen.
-- **No microphone?** Open **डेमो मोड** (demo mode) at the bottom and tap the sample sentences, or type in the box. Hinglish typing works too ("Sunita Devi, BP 140 by 90").
+- **No microphone?** Open **Demo mode and testing** at the bottom and tap the sample sentences, or type in the box. Hinglish typing works too ("Sunita Devi, BP 140 by 90").
+- **Language:** the screens are in English. The app speaks Hindi, and each spoken line is shown in Hindi with its English meaning underneath.
 
 Phones only allow the microphone over HTTPS (or on `localhost`).
 
 ### Optional: Sarvam key
 
-Copy `.env.example` to `.env` and set `SARVAM_API`. With a key, lines without a recorded clip are spoken live by Sarvam Bulbul, and "Sarvam से सुनें" in demo mode uses Sarvam Saaras for recognition. Without a key the status line says "Sarvam key not set" and everything else works.
+Copy `.env.example` to `.env` and set `SARVAM_API`. With a key, lines without a recorded clip are spoken live by Sarvam Bulbul, and "Use Sarvam speech recognition" in demo mode uses Sarvam Saaras. Without a key the status line says "Sarvam key not set" and everything else works.
 
 ### Without Docker
 
@@ -41,7 +42,7 @@ Tap the microphone and say (or tap in demo mode):
 3. "Haan." The screen turns red: PHC today. 102 and 108 buttons open the phone's dialler.
 4. "Gaadi chahiye?" → "Haan." Then pick a slot: "Teen baje." You get a token and a referral slip.
 
-Also try: a child with fever ("Chhotu ko teen din se bukhar hai, khansi bhi hai"), two people with the same name ("Sunita, Rampur, BP 130 by 80"), an impossible reading ("BP 410 by 90"), and the next morning (demo mode → अगला दिन → "Aaj ki list").
+Also try: a child with fever ("Chhotu ko teen din se bukhar hai, khansi bhi hai"), two people with the same name ("Sunita, Rampur, BP 130 by 80"), an impossible reading ("BP 410 by 90"), and the next morning (demo mode → Next day → "Aaj ki list").
 
 ## How it works
 

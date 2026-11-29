@@ -31,6 +31,10 @@ def phc_hi(phc: str) -> str:
     return f"पीएचसी {VILLAGES.get(phc, phc)}"
 
 
+def phc_en(phc: str) -> str:
+    return f"PHC {phc}"
+
+
 def _dt(s: str) -> datetime:
     return datetime.fromisoformat(s)
 
@@ -149,13 +153,17 @@ def cancel(appt: dict) -> None:
 
 
 LEVEL_TEXT = {"red": "आज ही पीएचसी (लाल)", "yellow": "एक दिन में पीएचसी (पीला)", "green": "घर पर देखभाल (हरा)"}
+LEVEL_EN = {"red": "PHC today (red)", "yellow": "PHC within a day (yellow)", "green": "Home care (green)"}
+TRANSPORT_HI = {"102": "102 गाड़ी", "108": "108 एम्बुलेंस", "own": "अपनी गाड़ी", "none": "नहीं"}
+TRANSPORT_EN = {"102": "102 ambulance", "108": "108 ambulance", "own": "Own vehicle", "none": "Not needed"}
 
 
-def slip(person: dict, appt: dict, reasons_hi: str, today: date) -> dict:
-    """The referral slip, as lines she can read out, copy or share."""
-    from .lines import when  # local import: lines imports people only
+def slip(person: dict, appt: dict, reasons_hi: str, today: date, reasons_en: str = "") -> dict:
+    """The referral slip, in Hindi and English, as lines she can read out, copy or share."""
+    from .lines import when, when_en  # local import: lines imports people only
 
     t = _dt(appt["time"])
+    transport = appt.get("transport") or ""
     rows = [
         ("नाम", display_name(person)),
         ("गांव", village_hi(person)),
@@ -164,8 +172,18 @@ def slip(person: dict, appt: dict, reasons_hi: str, today: date) -> dict:
         ("समय", when(t, today)),
         ("जगह", phc_hi(appt["phc"])),
         ("टोकन", str(appt["token"])),
-        ("गाड़ी", {"102": "102 गाड़ी", "108": "108 एम्बुलेंस", "own": "अपनी गाड़ी", "none": "नहीं"}.get(
-            appt.get("transport") or "", "पूछा नहीं")),
+        ("गाड़ी", TRANSPORT_HI.get(transport, "पूछा नहीं")),
     ]
-    text = "रेफ़रल पर्ची (बोलती डायरी)\n" + "\n".join(f"{k}: {v}" for k, v in rows)
-    return {"rows": rows, "text": text}
+    rows_en = [
+        ("Name", person["name"]),
+        ("Village", person.get("village", "")),
+        ("Result", LEVEL_EN.get(appt.get("level"), "")),
+        ("Reason", reasons_en[:1].upper() + reasons_en[1:]),
+        ("Time", when_en(t, today)),
+        ("Place", phc_en(appt["phc"])),
+        ("Token", str(appt["token"])),
+        ("Vehicle", TRANSPORT_EN.get(transport, "Not asked")),
+    ]
+    text = ("Referral slip (Bolti Diary)\n" + "\n".join(f"{k}: {v}" for k, v in rows_en) +
+            "\n\nरेफ़रल पर्ची\n" + "\n".join(f"{k}: {v}" for k, v in rows))
+    return {"rows": rows, "rows_en": rows_en, "text": text}

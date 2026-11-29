@@ -20,7 +20,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import engine, speech
+from . import engine, lines, speech
 
 STATIC = Path(__file__).parent / "static"
 SECRET = secrets.token_bytes(32)  # signs clip URLs; new on every start
@@ -76,7 +76,8 @@ def api_turn(req: TurnRequest) -> dict:
     now = engine.parse_now(req.now)
     reply = engine.turn(req.state, req.input.model_dump(), now)
     # No clip and no key: send no URL, and the browser goes straight to the phone's voice.
-    reply["parts"] = [{"text": t, "clip_url": clip_url(t) if speech.available(t) else None} for t in reply["parts"]]
+    reply["parts"] = [{"text": str(t), "en": lines.en(t), "clip_url": clip_url(t) if speech.available(t) else None}
+                      for t in reply["parts"]]
     return reply
 
 

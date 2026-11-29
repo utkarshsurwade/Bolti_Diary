@@ -68,7 +68,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 .card.green .level { background: var(--green); }
 
 .title { font-size: 1.1rem; margin: 0 0 6px; color: var(--muted); font-weight: 600; }
-.say { font-size: 1.35rem; font-weight: 600; margin: 0 0 12px; }
+.say { font-size: 1.3rem; font-weight: 600; margin: 0 0 4px; }
+.say-en { font-size: 1rem; color: var(--muted); margin: 0 0 12px; }
+.say-en:empty { display: none; }
 .rows { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 8px; }
 .rows li { background: rgba(122, 46, 14, 0.07); border-radius: 999px; padding: 4px 12px; font-size: 0.9rem; }
 
@@ -85,7 +87,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 .calls { display: flex; gap: 10px; margin: 4px 0 14px; }
 .call {
   flex: 1; min-height: 60px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
-  color: #fff; text-decoration: none; font-weight: 700; font-size: 1.1rem;
+  color: #fff; text-decoration: none; font-weight: 700; font-size: 1.05rem; text-align: center; line-height: 1.2; padding: 6px;
 }
 .call-102 { background: var(--red); }
 .call-108 { background: #7a271a; }
@@ -120,7 +122,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 
 /* Heard text and notices */
 .heard { color: var(--muted); font-size: 0.95rem; margin: 12px 4px 0; }
-.heard::before { content: "सुना: "; font-weight: 600; }
+.heard::before { content: "Heard: "; font-weight: 600; }
 .notice { background: #fff3c4; border-radius: 12px; padding: 8px 12px; margin: 10px 0 0; font-size: 0.9rem; }
 
 /* Microphone */

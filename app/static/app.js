@@ -79,7 +79,7 @@
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       data = await res.json();
     } catch (err) {
-      notice("सर्वर से जुड़ नहीं पाए। आपका डेटा इसी फ़ोन में सुरक्षित है। फिर से कोशिश करें।");
+      notice("Could not reach the server. Your data is safe on this device. Please try again.");
       S.busy = false;
       setMic();
       return;
@@ -87,7 +87,7 @@
     S.state = data.state;
     store.set(STATE_KEY, S.state);
     if (text) addLog(kind, text, data.say);
-    render(data.screen, data.say);
+    render(data.screen, data.say, data.say_en);
     S.busy = false;
     await speakParts(data.parts || []);
     setMic();
@@ -172,7 +172,7 @@
     if (S.listening || S.busy) return;
     if (useSaaras()) return startRecording();
     if (!SR) {
-      notice("इस ब्राउज़र में आवाज़ पहचान नहीं है। नीचे लिखिए या डेमो मोड के वाक्य दबाइए। (Chrome में चलाएं)");
+      notice("This browser has no speech recognition. Use Chrome, or type below, or tap sentences in demo mode.");
       return;
     }
     const rec = new SR();
@@ -193,9 +193,9 @@
     rec.onerror = (e) => {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
         S.voiceMode = false;
-        notice("माइक की अनुमति नहीं मिली। ब्राउज़र में माइक की अनुमति दें, या नीचे लिखिए।");
+        notice("Microphone permission was denied. Allow the microphone in the browser, or type below.");
       } else if (e.error === "network") {
-        notice("आवाज़ पहचान के लिए इंटरनेट चाहिए। नीचे लिखकर भी चला सकते हैं।");
+        notice("Speech recognition needs an internet connection. You can also type below.");
       }
     };
     rec.onend = () => {
@@ -215,7 +215,7 @@
   async function startRecording() {
     let stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-    catch { notice("माइक की अनुमति नहीं मिली।"); return; }
+    catch { notice("Microphone permission was denied."); return; }
     const chunks = [];
     const recorder = new MediaRecorder(stream);
     recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
@@ -233,7 +233,7 @@
         const { text } = await res.json();
         send("speech", text || "");
       } catch {
-        notice("Sarvam से नहीं सुन पाए। Chrome की आवाज़ पहचान पर लौट रहे हैं।");
+        notice("Sarvam recognition failed. Switching back to Chrome's speech recognition.");
         $("use-saaras").checked = false;
       }
     };
@@ -266,21 +266,21 @@
     mic.classList.toggle("listening", S.listening);
     mic.classList.toggle("speaking", S.speaking && !S.listening);
     mic.classList.toggle("busy", S.busy);
-    let hint = "माइक दबाकर बोलिए";
-    if (S.listening) hint = S.recorder ? "सुन रहे हैं… बोलकर फिर दबाइए" : "सुन रहे हैं… बोलिए";
-    else if (S.speaking) hint = "बोल रहे हैं… रोकने के लिए दबाइए";
+    let hint = "Tap the mic and speak in Hindi or Hinglish";
+    if (S.listening) hint = S.recorder ? "Listening… tap again when done" : "Listening… speak now";
+    else if (S.speaking) hint = "Speaking… tap to stop";
     else if (S.busy) hint = "…";
     $("mic-hint").textContent = hint;
   }
 
   // ---------------------------------------------------------------- screens
-  const LEVEL_LABEL = { red: "आज ही पीएचसी", yellow: "एक दिन में पीएचसी", green: "अभी ख़तरा नहीं" };
+  const LEVEL_LABEL = { red: "PHC today", yellow: "PHC within a day", green: "No danger signs now" };
   const TAG = {
-    red_recheck: ["t-red", "दोबारा जांच"], missed: ["t-red", "छूटा"], today_appt: ["t-appt", "आज पीएचसी"],
-    yellow_recheck: ["t-yellow", "दोबारा जांच"], green_recheck: ["t-yellow", "दोबारा देखें"], vaccine: ["t-vaccine", "टीका"],
+    red_recheck: ["t-red", "Recheck"], missed: ["t-red", "Missed"], today_appt: ["t-appt", "PHC today"],
+    yellow_recheck: ["t-yellow", "Recheck"], green_recheck: ["t-yellow", "Check again"], vaccine: ["t-vaccine", "Vaccine"],
   };
 
-  function render(screen, say) {
+  function render(screen, say, sayEn) {
     screen = screen || { kind: "home" };
     S.lastScreen = screen;
     const card = $("card");
@@ -288,8 +288,9 @@
     const level = $("level");
     level.hidden = !(screen.level && LEVEL_LABEL[screen.level]);
     level.textContent = LEVEL_LABEL[screen.level] || "";
-    $("title").textContent = screen.title || (screen.kind === "home" ? "नया विज़िट" : "");
+    $("title").textContent = screen.title || (screen.kind === "home" ? "New visit" : "");
     $("say").textContent = say || "";
+    $("say-en").textContent = sayEn || "";
     const rows = $("rows");
     rows.replaceChildren(...(screen.rows || []).map((r) => el("li", {}, r)));
     $("calls").hidden = !screen.call;
@@ -299,24 +300,27 @@
     if (screen.kind === "due") extra.append(dueView(screen.items || []));
     if (screen.kind === "summary" && screen.summary) extra.append(summaryView(screen.summary));
     if (screen.kind === "home" && screen.due_count) {
-      $("title").append(el("span", { class: "badge" }, `आज ${screen.due_count} काम`));
+      $("title").append(el("span", { class: "badge" }, `${screen.due_count} due today`));
     }
     const buttons = $("buttons");
-    buttons.replaceChildren(...(screen.buttons || []).map((b) =>
-      el("button", { type: "button", onclick: () => send("tap", b) }, b)));
+    buttons.replaceChildren(...(screen.buttons || []).map((b) => {
+      const label = typeof b === "string" ? b : b.label;
+      const text = typeof b === "string" ? b : b.text;
+      return el("button", { type: "button", onclick: () => send("tap", text) }, label);
+    }));
   }
 
   function slipView(slip) {
     const box = el("div", { class: "slip" });
-    box.append(el("h2", {}, "रेफ़रल पर्ची"));
+    box.append(el("h2", {}, "Referral slip"));
     const dl = el("dl");
-    for (const [k, v] of slip.rows) { dl.append(el("dt", {}, k), el("dd", {}, v)); }
+    for (const [k, v] of slip.rows_en || slip.rows) { dl.append(el("dt", {}, k), el("dd", {}, v)); }
     box.append(dl);
     const actions = el("div", { class: "slip-actions" });
-    actions.append(el("button", { type: "button", class: "ghost", onclick: () => copy(slip.text) }, "कॉपी करें"));
+    actions.append(el("button", { type: "button", class: "ghost", onclick: () => copy(slip.text) }, "Copy"));
     if (navigator.share) {
       actions.append(el("button", { type: "button", class: "ghost",
-        onclick: () => navigator.share({ title: "रेफ़रल पर्ची", text: slip.text }).catch(() => {}) }, "भेजें"));
+        onclick: () => navigator.share({ title: "Referral slip", text: slip.text }).catch(() => {}) }, "Share"));
     }
     box.append(actions);
     return box;
@@ -335,7 +339,7 @@
       }
       btn.append(document.createTextNode(item.line));
       const recheck = item.kinds.some((k) => k.endsWith("_recheck") || k === "missed");
-      btn.addEventListener("click", () => send("tap", recheck ? `${item.name} दोबारा देखना` : item.name));
+      btn.addEventListener("click", () => send("tap", recheck ? `${item.name} recheck` : item.name));
       const li = el("li");
       li.append(btn);
       list.append(li);
@@ -346,23 +350,24 @@
   function summaryView(s) {
     const box = el("div");
     const stats = el("div", { class: "stats" });
-    stats.append(stat(s.visits, "विज़िट"), stat(s.referrals, "पीएचसी भेजे"), stat(s.anm.length, "एएनएम को बताएं"));
+    stats.append(stat(s.visits, "Visits"), stat(s.referrals, "Sent to PHC"), stat(s.anm.length, "Tell the ANM"));
     box.append(stats);
     if (s.anm.length) {
       const anm = el("div", { class: "anm" });
-      anm.append(el("h2", {}, "एएनएम को बताएं"));
+      anm.append(el("h2", {}, "Tell the ANM (supervisor)"));
       const ul = el("ul");
-      for (const a of s.anm) ul.append(el("li", {}, `${a.name_hi}: ${a.why}`));
+      for (const a of s.anm) ul.append(el("li", {}, `${a.name}: ${a.why_en}`));
       anm.append(ul);
       box.append(anm);
     }
-    if (s.register) {
-      box.append(el("h2", { class: "small-head" }, "रजिस्टर के लिए"));
-      box.append(el("div", { class: "register" }, s.register));
+    const register = s.register_en || s.register;
+    if (register) {
+      box.append(el("h2", { class: "small-head" }, "For the register"));
+      box.append(el("div", { class: "register" }, register));
     }
     const actions = el("div", { class: "slip-actions" });
-    if (s.register) actions.append(el("button", { type: "button", class: "ghost", onclick: () => copy(s.register) }, "रजिस्टर कॉपी करें"));
-    actions.append(el("button", { type: "button", class: "ghost", onclick: () => download(s.csv) }, "CSV डाउनलोड"));
+    if (register) actions.append(el("button", { type: "button", class: "ghost", onclick: () => copy(register) }, "Copy register text"));
+    actions.append(el("button", { type: "button", class: "ghost", onclick: () => download(s.csv) }, "Download CSV"));
     box.append(actions);
     return box;
   }
@@ -388,8 +393,8 @@
   }
 
   async function copy(text) {
-    try { await navigator.clipboard.writeText(text); notice("कॉपी हो गया।"); }
-    catch { notice("कॉपी नहीं हो पाया। टेक्स्ट को दबाकर रखें और कॉपी करें।"); }
+    try { await navigator.clipboard.writeText(text); notice("Copied."); }
+    catch { notice("Could not copy. Press and hold the text to copy it."); }
   }
 
   function download(csv) {
@@ -413,15 +418,16 @@
   }
 
   // ---------------------------------------------------------------- demo mode
+  // Sentences in Hinglish (Latin script) so anyone can read them; the parser reads Devanagari too.
   const DEMO = [
-    ["केस A: गर्भवती, बीपी ज़्यादा", [
-      "सुनीता देवी, सातवां महीना, बीपी 140 बाय 90, पैरों में सूजन, आयरन की गोली खत्म",
-      "नहीं, बीपी 150 बाय 90", "हां", "तीन बजे"]],
-    ["केस B: बच्चे को बुखार", ["छोटू को तीन दिन से बुखार है, खांसी भी है", "हां", "नहीं", "दस बजे"]],
-    ["केस C: अगले दिन (पहले 'अगला दिन' दबाएं)", ["आज की लिस्ट", "नहीं", "145 बाय 92", "दो बजे",
-      "छोटू का अपॉइंटमेंट 11 बजे कर दो", "छोटू का अपॉइंटमेंट कैंसल करो", "आज का सार"]],
-    ["उलझी बातें", ["सुनीता, रामपुर, बीपी 130 बाय 80", "सुनीता देवी, बीपी 410 बाय 90",
-      "मोहन का बेटा, पेंटा दो का टीका लगा", "रामकली, पांचवां महीना, बीपी 120 बाय 80", "रहने दो"]],
+    ["Case A: pregnant woman, high BP", [
+      "Sunita Devi, saatvaan mahina, BP 140 by 90, pairon mein soojan, iron ki goli khatam",
+      "Nahi, BP 150 by 90", "Haan", "Teen baje"]],
+    ["Case B: child with fever", ["Chhotu ko teen din se bukhar hai, khansi bhi hai", "Haan", "Nahi", "Das baje"]],
+    ["Case C: next morning (tap 'Next day' first)", ["Aaj ki list", "Nahi", "145 by 92", "Do baje",
+      "Chhotu ka appointment 11 baje kar do", "Chhotu ka appointment cancel karo", "Aaj ka saar"]],
+    ["Messy input", ["Sunita, Rampur, BP 130 by 80", "Sunita Devi, BP 410 by 90",
+      "Mohan ka beta, Penta do ka teeka laga", "रामकली, पांचवां महीना, बीपी 120 बाय 80", "Rehne do"]],
   ];
 
   function buildChips() {
@@ -434,8 +440,9 @@
 
   function showDay() {
     const d = new Date(Date.now() + S.dayOffset * 86400000);
-    $("day-label").textContent = S.dayOffset ? `ऐप की तारीख़: ${d.toLocaleDateString("hi-IN")} (+${S.dayOffset} दिन)` :
-      `ऐप की तारीख़: आज`;
+    $("day-label").textContent = S.dayOffset ?
+      `App date: ${d.toLocaleDateString("en-IN", { day: "numeric", month: "short" })} (+${S.dayOffset} day${S.dayOffset > 1 ? "s" : ""})` :
+      "App date: today";
   }
 
   // ---------------------------------------------------------------- start
@@ -445,8 +452,8 @@
       S.status = await res.json();
     } catch { /* offline: keep defaults */ }
     const parts = [];
-    parts.push(S.status.sarvam ? "Sarvam: चालू" : "Sarvam key not set: रिकॉर्ड की हुई आवाज़ और फ़ोन की आवाज़");
-    parts.push(SR ? "आवाज़ पहचान: Chrome" : "आवाज़ पहचान: इस ब्राउज़र में नहीं");
+    parts.push(S.status.sarvam ? "Sarvam: on (live voice)" : "Sarvam key not set: recorded voice clips, then the device voice");
+    parts.push(SR ? "Speech recognition: Chrome (Hindi)" : "Speech recognition: not available in this browser");
     $("status").textContent = parts.join(" · ");
     $("use-saaras").disabled = !S.status.saaras;
   }
@@ -472,12 +479,12 @@
     $("reset").addEventListener("click", (e) => {
       if (!resetArmed) {
         resetArmed = true;
-        e.target.textContent = "पक्का? फिर से दबाइए";
-        setTimeout(() => { resetArmed = false; e.target.textContent = "सारा डेटा मिटाएं"; }, 4000);
+        e.target.textContent = "Sure? Tap again to clear";
+        setTimeout(() => { resetArmed = false; e.target.textContent = "Clear all data"; }, 4000);
         return;
       }
       resetArmed = false;
-      e.target.textContent = "सारा डेटा मिटाएं";
+      e.target.textContent = "Clear all data";
       S.state = null; S.dayOffset = 0; S.log = [];
       store.set(OFFSET_KEY, 0); store.set(LOG_KEY, []);
       showDay(); showLog();

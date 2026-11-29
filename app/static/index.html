@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="hi" translate="no">
+<html lang="en" translate="no">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -13,22 +13,23 @@
 <body class="notranslate">
   <header class="top">
     <div class="brand">
-      <span class="brand-name">बोलती डायरी</span>
-      <span class="brand-sub">Bolti Diary · दीदी बोले, डायरी लिखे</span>
+      <span class="brand-name">Bolti Diary</span>
+      <span class="brand-sub">The diary that talks · <span lang="hi">दीदी बोले, डायरी लिखे</span></span>
     </div>
-    <button id="home-btn" class="ghost" type="button" aria-label="होम">होम</button>
+    <button id="home-btn" class="ghost" type="button">Home</button>
   </header>
 
   <main>
     <section id="card" class="card" aria-live="polite">
       <div id="level" class="level" hidden></div>
       <h1 id="title" class="title"></h1>
-      <p id="say" class="say">लोड हो रहा है…</p>
+      <p id="say" class="say" lang="hi">…</p>
+      <p id="say-en" class="say-en">Loading…</p>
       <ul id="rows" class="rows"></ul>
       <div id="extra"></div>
       <div id="calls" class="calls" hidden>
-        <a class="call call-102" href="tel:102">102 गाड़ी</a>
-        <a class="call call-108" href="tel:108">108 एम्बुलेंस</a>
+        <a class="call call-102" href="tel:102">📞 102 Ambulance</a>
+        <a class="call call-108" href="tel:108">📞 108 Emergency</a>
       </div>
       <div id="buttons" class="buttons"></div>
     </section>
@@ -37,41 +38,40 @@
     <p id="notice" class="notice" hidden></p>
 
     <div class="mic-row">
-      <button id="mic" class="mic" type="button" aria-label="बोलिए">
+      <button id="mic" class="mic" type="button" aria-label="Speak">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3.5 3.5 0 0 0-3.5 3.5v6a3.5 3.5 0 0 0 7 0v-6A3.5 3.5 0 0 0 12 2zm-6.5 9.5H7a5 5 0 0 0 10 0h1.5a6.5 6.5 0 0 1-5.75 6.46V21h-1.5v-3.04A6.5 6.5 0 0 1 5.5 11.5z"/></svg>
       </button>
-      <p id="mic-hint" class="mic-hint">माइक दबाकर बोलिए</p>
+      <p id="mic-hint" class="mic-hint">Tap the mic and speak in Hindi or Hinglish</p>
     </div>
 
     <form id="type-form" class="type-form" autocomplete="off">
-      <label for="type-input" class="sr-only">लिखकर भेजें</label>
-      <input id="type-input" type="text" enterkeyhint="send" placeholder="या यहां लिखिए (Hinglish भी चलेगा)">
-      <button type="submit">भेजें</button>
+      <label for="type-input" class="sr-only">Type instead of speaking</label>
+      <input id="type-input" type="text" enterkeyhint="send" placeholder="Or type here (Hindi or Hinglish)">
+      <button type="submit">Send</button>
     </form>
 
     <details id="demo" class="demo">
-      <summary>डेमो मोड और जांच</summary>
-      <p class="demo-note">बिना माइक के पूरा फ़्लो चलाने के लिए वाक्य दबाइए।</p>
+      <summary>Demo mode and testing</summary>
+      <p class="demo-note">No microphone? Tap these sentences to run the whole flow. Each one is sent as if the ASHA had said it.</p>
       <div class="chips" id="chips"></div>
       <div class="demo-row">
         <span id="day-label" class="day-label"></span>
-        <button type="button" id="next-day" class="ghost">अगला दिन →</button>
-        <button type="button" id="today" class="ghost">आज</button>
+        <button type="button" id="next-day" class="ghost">Next day →</button>
+        <button type="button" id="today" class="ghost">Back to today</button>
       </div>
       <div class="demo-row">
-        <button type="button" id="reset" class="ghost danger">सारा डेटा मिटाएं</button>
-        <label class="toggle"><input type="checkbox" id="use-saaras"> Sarvam से सुनें</label>
+        <button type="button" id="reset" class="ghost danger">Clear all data</button>
+        <label class="toggle"><input type="checkbox" id="use-saaras"> Use Sarvam speech recognition</label>
       </div>
-      <h2 class="small-head">सुना गया (heard log)</h2>
+      <h2 class="small-head">Heard log</h2>
       <pre id="log" class="log"></pre>
-      <button type="button" id="copy-log" class="ghost">लॉग कॉपी करें</button>
+      <button type="button" id="copy-log" class="ghost">Copy log</button>
     </details>
   </main>
 
   <footer class="foot">
     <p id="status" class="status"></p>
-    <p>सैंपल नियम, डॉक्टरी सलाह नहीं। सारे लोग काल्पनिक हैं। डेटा इसी फ़ोन में रहता है। आवाज़ AI से बनी है (Sarvam Bulbul)।</p>
-    <p lang="en">Sample rules, not medical advice · made-up people · data stays on this phone · AI-generated voice</p>
+    <p>Prototype. The check rules are samples, not medical advice. All people are made up. Data stays on this device. The voice is AI-generated (Sarvam Bulbul).</p>
   </footer>
 
   <script src="/static/app.js"></script>

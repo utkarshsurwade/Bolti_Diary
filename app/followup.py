@@ -66,10 +66,11 @@ def due_items(db: dict, now: datetime) -> list[dict]:
     today = now.date()
     by_person: dict[str, dict] = {}
 
-    def add(pid: str, kind: str, part: str):
-        item = by_person.setdefault(pid, {"person_id": pid, "kinds": [], "parts": []})
+    def add(pid: str, kind: str, part: str, part_en: str):
+        item = by_person.setdefault(pid, {"person_id": pid, "kinds": [], "parts": [], "parts_en": []})
         item["kinds"].append(kind)
         item["parts"].append(part)
+        item["parts_en"].append(part_en)
 
     missed_ids = set()
     for a in db["appointments"]:
@@ -77,19 +78,22 @@ def due_items(db: dict, now: datetime) -> list[dict]:
             continue
         t = datetime.fromisoformat(a["time"])
         if t.date() == today:
-            add(a["person_id"], "today_appt", f"{lines.clock(t)} पीएचसी")
+            add(a["person_id"], "today_appt", f"{lines.clock(t)} पीएचसी", f"PHC at {lines.clock_en(t)}")
         elif t.date() < today:
             missed_ids.add(a["id"])
-            add(a["person_id"], "missed", f"{lines.day_word(t.date(), today)} पीएचसी का अपॉइंटमेंट था")
+            add(a["person_id"], "missed", f"{lines.day_word(t.date(), today)} पीएचसी का अपॉइंटमेंट था",
+                f"had a PHC appointment {lines.day_word_en(t.date(), today)}")
     for r in db["rechecks"]:
         if r["status"] != "open" or _d(r["due"]) > today:
             continue
         part = "बीपी दोबारा देखना है" if r["kind"] == "bp" else "तबीयत दोबारा देखनी है"
-        add(r["person_id"], f"{r['level']}_recheck", part)
+        part_en = "recheck BP" if r["kind"] == "bp" else "check how the child is"
+        add(r["person_id"], f"{r['level']}_recheck", part, part_en)
     for p in db["people"]:
         for v in p.get("vaccines_due", []):
             if _d(v["due"]) <= today:
-                add(p["id"], "vaccine", f"{VACCINE_NAMES_HI.get(v['name'], v['name'])} का टीका बाकी")
+                add(p["id"], "vaccine", f"{VACCINE_NAMES_HI.get(v['name'], v['name'])} का टीका बाकी",
+                    f"{lines.VACCINE_NAMES_EN.get(v['name'], v['name'])} vaccine due")
 
     items = []
     for pid, item in by_person.items():
@@ -100,6 +104,8 @@ def due_items(db: dict, now: datetime) -> list[dict]:
         item["name_hi"] = display_name(p)
         item["line"] = f"{lines.name_place(p)}: " + ", ".join(item["parts"])
         item["short"] = display_name(p)
+        item["name"] = p["name"]
+        item["line_en"] = f"{lines.name_place_en(p)}: " + ", ".join(item["parts_en"])
         item["can_start"] = any(k.endswith("_recheck") or k == "missed" for k in item["kinds"])
         items.append(item)
     items.sort(key=lambda i: (i["priority"], i["name_hi"]))
@@ -145,12 +151,12 @@ def summary(db: dict, now: datetime) -> dict:
             continue
         p = _person(db, f["person_id"])
         if p:
-            anm.append({"person_id": p["id"], "name_hi": display_name(p),
-                        "why": lines.reasons_text(f["reasons"])})
-    register = register_text(db, visits)
+            anm.append({"person_id": p["id"], "name_hi": display_name(p), "name": p["name"],
+                        "why": lines.reasons_text(f["reasons"]), "why_en": lines.reasons_en(f["reasons"])})
     return {
         "visits": len(visits), "referrals": len(referred), "anm": anm,
-        "register": register, "csv": to_csv(db, db["visits"]),
+        "register": register_text(db, visits), "register_en": register_text_en(db, visits),
+        "csv": to_csv(db, db["visits"]),
     }
 
 
@@ -201,5 +207,28 @@ def register_text(db: dict, visits: list[dict]) -> str:
         if appt:
             t = datetime.fromisoformat(appt["time"])
             row += f", पीएचसी {lines.when(t, date.fromisoformat(v['time'][:10]))}, टोकन {appt['token']}"
+        out.append(row)
+    return "\n".join(out)
+
+
+LEVEL_EN = {"red": "red", "yellow": "yellow", "green": "green", "record": "", None: ""}
+
+
+def register_text_en(db: dict, visits: list[dict]) -> str:
+    out = []
+    for i, v in enumerate(visits, 1):
+        p = _person(db, v["person_id"])
+        if not p:
+            continue
+        row = f"{i}. {lines.name_place_en(p)}: " + ", ".join(lines.field_parts_en(v.get("fields", {})))
+        if v.get("kind") == "recheck":
+            row += " (recheck)"
+        level = LEVEL_EN.get(v.get("result_level"), "")
+        if level:
+            row += f". Result: {level}"
+        appt = next((a for a in db["appointments"] if a.get("visit_id") == v["id"] and a["status"] == "booked"), None)
+        if appt:
+            t = datetime.fromisoformat(appt["time"])
+            row += f". PHC {lines.when_en(t, date.fromisoformat(v['time'][:10]))}, token {appt['token']}"
         out.append(row)
     return "\n".join(out)

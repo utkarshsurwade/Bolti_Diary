@@ -177,3 +177,28 @@ def test_after_hours_red_with_ride_does_not_ask_for_108(v):
 def test_state_from_an_old_version_starts_fresh():
     r = engine.turn({"v": 0}, {"kind": "speech", "text": "aaj ki list"}, DAY1)
     assert r["state"]["v"] == engine.VERSION
+
+
+def test_asking_again_keeps_the_slot_buttons(v):
+    v.say("Chhotu ko teen din se bukhar hai")
+    for reply in ("haan", "haan", "nahi", "nahi"):
+        v.say(reply)
+    assert v.step == "book"
+    labels = [b["label"] for b in v.reply["screen"]["buttons"]]
+    v.say("pata nahi")
+    assert v.step == "book"
+    assert [b["label"] for b in v.reply["screen"]["buttons"]] == labels
+
+
+def test_due_list_works_from_any_step(v):
+    v.say("BP 410 by 90")
+    assert v.step == "ask_name"
+    assert v.say("aaj ki list").startswith("आज")
+    assert v.reply["screen"]["kind"] == "due"
+
+
+def test_every_line_has_english(v):
+    for text in ("Sunita Devi, saatvaan mahina, BP 150 by 90, soojan", "haan", "haan", "teen baje",
+                 "Sunita, Rampur", "rehne do", "aaj ka saar"):
+        v.say(text)
+        assert v.reply["say_en"], text
