@@ -19,7 +19,8 @@
     <button id="home-btn" class="ghost" type="button">Home</button>
   </header>
 
-  <main>
+  <main class="layout">
+   <div class="app-col">
     <section id="card" class="card" aria-live="polite">
       <div id="level" class="level" hidden></div>
       <h1 id="title" class="title"></h1>
@@ -50,7 +51,9 @@
       <input id="type-input" type="text" enterkeyhint="send" placeholder="Or type here (Hindi or Hinglish)">
       <button type="submit">Send</button>
     </form>
+   </div>
 
+   <aside class="demo-col">
     <details id="demo" class="demo">
       <summary>Demo mode and testing</summary>
       <p class="demo-note">No microphone? Tap the steps of a case in order. Each step is sent as if the ASHA had said it; the grey line is what it means in English. You can also say the same sentences into the mic.</p>
@@ -78,6 +81,7 @@
       <pre id="log" class="log"></pre>
       <button type="button" id="copy-log" class="ghost">Copy log</button>
     </details>
+   </aside>
   </main>
 
   <footer class="foot">

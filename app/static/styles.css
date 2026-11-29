@@ -193,3 +193,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
   :root { font-size: 21px; }
   main { padding-top: 24px; }
 }
+
+/* Laptop: the app on the left, pinned; demo steps on the right, so each answer shows beside the step. */
+@media (min-width: 980px) {
+  :root { font-size: 19px; }
+  main.layout {
+    max-width: 1180px; display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 520px);
+    gap: 28px; justify-content: center; align-items: start;
+  }
+  .app-col { position: sticky; top: 16px; }
+  .demo { margin-top: 0; }
+}
+
+.next-day-inline { margin: 0 0 8px; }
+.steps button.done { opacity: 0.55; }
+.steps button.done .step-said::after { content: "  ✓"; color: var(--green); }
+.steps button.last { border-color: var(--brand); box-shadow: 0 0 0 2px rgba(122, 46, 14, 0.15); opacity: 1; }

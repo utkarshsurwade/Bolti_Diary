@@ -47,7 +47,8 @@
     busy: false,
     listening: false,
     speaking: false,
-    voiceMode: false,     // true once she has used the mic: the mic then reopens by itself
+    voiceMode: false,     // true while she is talking to it: the mic then reopens by itself after each reply
+    unlocked: false,      // browsers block sound until the first tap or key press
     rec: null,
     recorder: null,
     status: { sarvam: false, saaras: false },
@@ -70,6 +71,9 @@
   async function send(kind, text) {
     if (S.busy) return;
     S.busy = true;
+    // Only a spoken answer keeps the conversation hands-free; a tap or typing turns auto-listening off,
+    // so the mic does not reopen and pick up the room while someone is clicking through demo steps.
+    if (kind !== "speech") S.voiceMode = false;
     stopListening();
     stopSpeaking();
     setMic();
@@ -110,6 +114,7 @@
   }
 
   async function speakParts(parts) {
+    if (!S.unlocked) return;   // before the first tap, show the text only
     S.speaking = true;
     setMic();
     for (const part of parts) {
@@ -465,7 +470,8 @@
     },
     {
       title: "Case C: next morning",
-      about: "Run A and B first, then tap “Next day” below. Shows the due list, a recheck, the ANM list, moving and cancelling by voice, and the day summary.",
+      nextDay: true,
+      about: "Run A and B first, then tap “Go to the next day”. Shows the due list, a recheck, the ANM list, moving and cancelling by voice, and the day summary.",
       steps: [
         ["Aaj ki list", "Read me today's list"],
         ["Haan", "Yes, start with Sunita Devi"],
@@ -501,9 +507,22 @@
     for (const c of DEMO) {
       const sec = el("section", { class: "case" });
       sec.append(el("h3", {}, c.title), el("p", { class: "case-about" }, c.about));
+      if (c.nextDay) {
+        sec.append(el("button", { type: "button", class: "ghost next-day-inline", onclick: () => $("next-day").click() },
+          "Go to the next day →"));
+      }
       const ol = el("ol", { class: "steps" });
       for (const [said, meaning] of c.steps) {
-        const b = el("button", { type: "button", onclick: () => send("typed", said) });
+        const b = el("button", { type: "button" });
+        b.addEventListener("click", () => {
+          document.querySelectorAll(".steps button.last").forEach((x) => x.classList.remove("last"));
+          b.classList.add("done", "last");
+          send("typed", said);
+          // On a phone the app card is above the steps: bring the answer into view.
+          if (!window.matchMedia("(min-width: 980px)").matches) {
+            $("card").scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        });
         b.append(el("span", { class: "step-said", lang: "hi-Latn" }, said), el("span", { class: "step-en" }, meaning));
         const li = el("li");
         li.append(b);
@@ -586,6 +605,7 @@
       resetArmed = false;
       e.target.textContent = "Clear all data";
       S.state = null; S.dayOffset = 0; S.log = [];
+      document.querySelectorAll(".steps button").forEach((x) => x.classList.remove("done", "last"));
       store.set(OFFSET_KEY, 0); store.set(LOG_KEY, []);
       showDay(); showLog();
       send("reset", "");
@@ -595,6 +615,11 @@
       S.demoClock = e.target.checked; store.set(CLOCK_KEY, S.demoClock); showDay(); send("home", "");
     });
   }
+
+  const unlock = () => { S.unlocked = true; };
+  window.addEventListener("pointerdown", unlock, { once: true, capture: true });
+  window.addEventListener("keydown", unlock, { once: true, capture: true });
+  if (window.matchMedia("(min-width: 980px)").matches) $("demo").open = true;
 
   wire();
   buildChips();
