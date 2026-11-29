@@ -224,7 +224,7 @@ def run_intent(t: Turn, it: str, p: dict, text: str) -> None:
     if it == "cancel":
         t.ctx.update({"person_id": p["id"], "appt_id": appt["id"]})
         t.say(lines.cancel_confirm(p, datetime.fromisoformat(appt["time"]), t.today))
-        t.screen = {"kind": "question", "title": lines.name_place_en(p),
+        t.screen = {"kind": "question", "title": lines.who_en(p),
                     "buttons": yes_no("Yes, cancel it", "No, keep it")}
         return t.go("cancel_confirm")
     # move
@@ -357,7 +357,7 @@ def capture_text(t: Turn, text: str) -> None:
                 t.ctx["new_name"] = name
                 t.ctx["new_village"] = people.villages_in(text)
                 t.say(lines.not_found(name))
-                t.screen = {"kind": "question", "title": name,
+                t.screen = {"kind": "question", "title": lines.latin_name(name),
                             "buttons": yes_no("Yes, add this person", "No, I'll say the name again")}
                 return t.go("add_person")
             if meaningful(pending) or pending.get("doubtful"):
@@ -383,11 +383,11 @@ def continue_capture(t: Turn) -> None:
         item = f["doubtful"][0]
         t.ctx["doubt"] = item
         t.say(lines.doubtful(item))
-        t.screen = {"kind": "question", "title": lines.name_place_en(p), "rows": lines.field_parts_en(f)}
+        t.screen = {"kind": "question", "title": lines.who_en(p), "rows": lines.field_parts_en(f)}
         return t.go("clarify")
     if not meaningful(f):
         t.say(lines.ask_about(p))
-        t.screen = {"kind": "question", "title": lines.name_place_en(p)}
+        t.screen = {"kind": "question", "title": lines.who_en(p)}
         return t.go("capture")
     t.say(lines.readback(p, f))
     t.screen = confirm_screen(t, p, f)
@@ -395,7 +395,7 @@ def continue_capture(t: Turn) -> None:
 
 
 def confirm_screen(t: Turn, p: dict, f: dict) -> dict:
-    return {"kind": "confirm", "title": lines.name_place_en(p), "rows": lines.field_parts_en(f),
+    return {"kind": "confirm", "title": lines.who_en(p), "rows": lines.field_parts_en(f),
             "buttons": [button("Yes, it's correct", "हां"), button("No, change something", "नहीं"),
                         button("Discard this visit", "रहने दो")]}
 
@@ -486,12 +486,14 @@ def step_ask_group(t: Turn, text: str) -> None:
 
 
 def create_person(t: Turn, group: str) -> None:
-    p = people.new_person(t.db["people"], t.ctx.pop("new_name"), group, t.ctx.pop("new_village", None), t.today)
+    said = t.ctx.pop("new_name")
+    p = people.new_person(t.db["people"], lines.latin_name(said), group, t.ctx.pop("new_village", None), t.today)
+    p["name_hi"] = said  # spoken as she said it; shown in Latin letters in the English text
     t.db["people"].append(p)
     t.ctx["person_id"] = p["id"]
     if not meaningful(t.ctx.get("fields", {})):
         t.say(lines.added(p["name_hi"]))
-        t.screen = {"kind": "question", "title": lines.name_place_en(p)}
+        t.screen = {"kind": "question", "title": lines.who_en(p)}
         return t.go("capture")
     continue_capture(t)
 
@@ -568,7 +570,7 @@ def save_visit(t: Turn) -> None:
             due.remove(hit)
     if not triage.applies(p["group"], f):
         t.say(lines.SAVED)
-        t.screen = {"kind": "done", "title": lines.name_place_en(p), "rows": lines.field_parts_en(f)}
+        t.screen = {"kind": "done", "title": lines.who_en(p), "rows": lines.field_parts_en(f)}
         return t.home(t.screen)
     t.ctx["answers"] = {}
     t.go("check")
@@ -587,7 +589,7 @@ def advance_check(t: Turn) -> None:
         t.ctx["q_tries"] = 0
         t.say(lines.QUESTIONS[q])
         buttons = YES_NO if q != "duration" else [button("1 day", "एक दिन"), button("2 days", "दो दिन"), button("3+ days", "तीन दिन")]
-        t.screen = {"kind": "question", "title": lines.name_place_en(p), "text": lines.QUESTIONS[q], "buttons": buttons}
+        t.screen = {"kind": "question", "title": lines.who_en(p), "text": lines.QUESTIONS[q], "buttons": buttons}
         return
     if q is None and "duration" in t.ctx.get("answers", {}) and "days" not in f:
         f["days"] = answers["duration"]
@@ -622,7 +624,7 @@ def show_result(t: Turn, level: str, reasons: list[str]) -> None:
     visit.update({"result_level": level, "reasons": reasons, "answers": t.ctx.get("answers", {}), "fields": f})
     t.ctx.update({"level": level, "reasons": reasons})
     reasons_hi = lines.reasons_text(reasons, f)
-    t.screen = {"kind": "result", "level": level, "title": lines.name_place_en(p), "text": lines.result(level, reasons, f),
+    t.screen = {"kind": "result", "level": level, "title": lines.who_en(p), "text": lines.result(level, reasons, f),
                 "rows": lines.field_parts_en(f)}
     if level == "green":
         if p["group"] == "child":
@@ -676,7 +678,7 @@ def offer(t: Turn, level: str) -> None:
     t.ctx["slots"] = [s.isoformat() for s in slots]
     t.ctx["book_level"] = level
     t.say(lines.offer(booking.phc_hi(phc), slots, t.today, phc_en=booking.phc_en(phc)))
-    screen = t.screen if t.screen.get("kind") == "result" else {"kind": "question", "title": lines.name_place_en(p)}
+    screen = t.screen if t.screen.get("kind") == "result" else {"kind": "question", "title": lines.who_en(p)}
     screen["buttons"] = [button(lines.clock_en(s), lines.clock(s)) for s in slots]
     t.screen = screen
     t.go("book")
@@ -742,7 +744,7 @@ def slip_screen(t: Turn, p: dict, appt: dict) -> dict:
     reasons = lines.reasons_text(appt.get("reasons", []), t.ctx.get("fields"))
     why_en = lines.reasons_en(appt.get("reasons", []), t.ctx.get("fields"))
     sl = booking.slip(p, appt, reasons, t.today, reasons_en=why_en)
-    return {"kind": "slip", "level": appt.get("level"), "title": lines.name_place_en(p), "slip": sl,
+    return {"kind": "slip", "level": appt.get("level"), "title": lines.who_en(p), "slip": sl,
             "call": appt.get("level") == "red"}
 
 
@@ -760,7 +762,7 @@ def start_recheck(t: Turn, p: dict | None) -> None:
     t.ctx["person_id"] = p["id"]
     if not r:
         t.say(lines.ask_about(p))
-        t.screen = {"kind": "question", "title": lines.name_place_en(p)}
+        t.screen = {"kind": "question", "title": lines.who_en(p)}
         return
     t.ctx.update({"recheck_id": r["id"], "answers": {}, "fields": {}})
     appt = followup.recheck_appointment(t.db, r)
@@ -773,7 +775,7 @@ def start_recheck(t: Turn, p: dict | None) -> None:
 def ask(t: Turn, step: str, line: str, buttons=None) -> None:
     p = t.person()
     t.say(line)
-    t.screen = {"kind": "question", "title": lines.name_place_en(p), "text": line, "buttons": YES_NO if buttons is None else list(buttons),
+    t.screen = {"kind": "question", "title": lines.who_en(p), "text": line, "buttons": YES_NO if buttons is None else list(buttons),
                 "rows": lines.field_parts_en(t.ctx.get("fields", {}))}
     t.go(step)
 
@@ -865,7 +867,7 @@ def finish_recheck(t: Turn) -> None:
     t.db["visits"].append(visit)
     r["status"] = "done"
     t.ctx.update({"visit_id": visit["id"], "level": level, "reasons": reasons})
-    t.screen = {"kind": "result", "level": level, "title": lines.name_place_en(p), "rows": lines.field_parts_en(t.ctx["fields"])}
+    t.screen = {"kind": "result", "level": level, "title": lines.who_en(p), "rows": lines.field_parts_en(t.ctx["fields"])}
     if level == "green":
         t.say(lines.GREEN_RECHECK)
         t.screen["text"] = lines.GREEN_RECHECK

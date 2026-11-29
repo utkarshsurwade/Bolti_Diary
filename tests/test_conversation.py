@@ -48,7 +48,7 @@ def case_a(v):
 
 
 def case_b(v):
-    assert v.say("छोटू को तीन दिन से बुखार है, खांसी भी है") == "छोटू, सोनपुर। तीन दिन से बुखार। खांसी। सही है?"
+    assert v.say("छोटू को तीन दिन से बुखार है, खांसी भी है") == "छोटू, रामवती का बेटा, सोनपुर। तीन दिन से बुखार। खांसी। सही है?"
     assert v.say("हां") == "बच्चा दूध या खाना ले रहा है?"
     assert v.say("हां") == "सांस तेज़ चल रही है?"
     assert v.say("नहीं") == "झटके आए, या बच्चा बहुत सुस्त है?"
@@ -139,7 +139,7 @@ def test_unknown_name_adds_person(v):
 
 
 def test_vaccine_visit_saves_without_check(v):
-    assert v.say("Mohan ka beta, Penta do ka teeka laga.") == "गोलू, सोनपुर। पेंटा 2 का टीका लगा। सही है?"
+    assert v.say("Mohan ka beta, Penta do ka teeka laga.") == "गोलू, मोहन का बेटा, सोनपुर। पेंटा 2 का टीका लगा। सही है?"
     assert v.say("haan") == "विज़िट लिख लिया।"
     golu = next(p for p in v.db["people"] if p["id"] == "p10")
     assert golu["vaccines_due"] == []
@@ -218,7 +218,7 @@ def test_new_visit_for_someone_else_does_not_mix_with_the_unsaved_one(v):
     v.say("Sunita Devi, saatvaan mahina, BP 140 by 90, pairon mein soojan, iron ki goli khatam")
     v.say("Nahi, BP 150 by 90")
     said = v.say("Chhotu ko teen din se bukhar hai, khansi bhi hai")
-    assert said == "छोटू, सोनपुर। तीन दिन से बुखार। खांसी। सही है?"
+    assert said == "छोटू, रामवती का बेटा, सोनपुर। तीन दिन से बुखार। खांसी। सही है?"
     assert v.state["ctx"]["fields"] == {"symptoms": ["fever", "cough"], "days": 3}
     said = v.say("Sunita Devi, saatvaan mahina, BP 140 by 90, pairon mein soojan, iron ki goli khatam")
     assert said == "सुनीता देवी, रामपुर। सातवां महीना। बीपी 140 बाय 90। सूजन। आयरन की गोली चाहिए। सही है?"
@@ -273,3 +273,17 @@ def test_no_at_confirm_explains_what_to_do(v):
     v.say(CASE_A_1)
     v.say("nahi")
     assert "BP 150 by 90" in v.reply["say_en"]
+
+
+def test_child_read_back_names_the_parent(v):
+    v.say("Mohan ka beta, Penta do ka teeka laga")
+    assert v.reply["say_en"] == "Golu, son of Mohan, Sonpur. Penta 2 vaccine given. Is that right?"
+    assert v.reply["screen"]["title"] == "Golu, son of Mohan, Sonpur"
+
+
+def test_new_devanagari_name_is_spelled_in_latin_for_english(v):
+    v.say("रामकली, पांचवां महीना, बीपी 120 बाय 80")
+    assert v.reply["say_en"] == "Ramakali is not in your list. Add as a new person?"
+    v.say("haan")
+    assert v.reply["say"].startswith("रामकली, रामपुर।")
+    assert v.reply["say_en"].startswith("Ramakali, Rampur.")

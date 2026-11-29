@@ -12,7 +12,18 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
+import re
+
+from .parser import deva_to_latin
 from .people import VACCINE_NAMES_HI, display_name, village_hi
+
+
+def latin_name(name: str) -> str:
+    """A Devanagari name spelled in Latin letters for the English text: "रामकली" -> "Ramakali"."""
+    if not re.search(r"[\u0900-\u097F]", name):
+        return name
+    out = deva_to_latin(name).replace("aa", "a").replace("ii", "i").replace("uu", "u")
+    return " ".join(w[:1].upper() + w[1:] for w in out.split())
 
 
 class Line(str):
@@ -171,6 +182,25 @@ def name_place_en(p: dict) -> str:
     return f"{p['name']}, {p['village']}" if p.get("village") else p["name"]
 
 
+def _parent(p: dict) -> bool:
+    return p.get("group") == "child" and p.get("relation") in ("maa", "pita") and bool(p.get("relative"))
+
+
+def who(p: dict) -> str:
+    """For a read-back: a child is named with the parent, so "Mohan ka beta" visibly becomes Golu."""
+    if not _parent(p):
+        return name_place(p)
+    child = "का बेटा" if p.get("sex") == "m" else "की बेटी"
+    return f"{display_name(p)}, {p['relative_hi']} {child}, {village_hi(p)}"
+
+
+def who_en(p: dict) -> str:
+    if not _parent(p):
+        return name_place_en(p)
+    child = "son" if p.get("sex") == "m" else "daughter"
+    return f"{p['name']}, {child} of {p['relative']}, {p['village']}"
+
+
 def age_en(dob: str, today: date) -> str:
     born = date.fromisoformat(dob)
     months = (today.year - born.year) * 12 + today.month - born.month - (today.day < born.day)
@@ -223,11 +253,13 @@ def pick_person(cands: list[dict]) -> Line:
 
 
 def not_found(name: str) -> Line:
-    return Line(f"{name} आपकी सूची में नहीं हैं। नया नाम जोड़ूं?", f"{name} is not in your list. Add as a new person?")
+    return Line(f"{name} आपकी सूची में नहीं हैं। नया नाम जोड़ूं?",
+                f"{latin_name(name)} is not in your list. Add as a new person?")
 
 
 def added(name: str) -> Line:
-    return Line(f"{name} को सूची में जोड़ दिया। अब बताइए क्या देखा।", f"Added {name} to the list. Now tell me what you found.")
+    return Line(f"{name} को सूची में जोड़ दिया। अब बताइए क्या देखा।",
+                f"Added {latin_name(name)} to the list. Now tell me what you found.")
 
 
 def doubtful(item: dict) -> Line:
@@ -280,8 +312,8 @@ def field_parts_en(f: dict) -> list[str]:
 
 
 def readback(p: dict, f: dict) -> Line:
-    hi = "। ".join([name_place(p)] + field_parts(p, f)) + "। सही है?"
-    en_ = ". ".join([name_place_en(p)] + field_parts_en(f)) + ". Is that right?"
+    hi = "। ".join([who(p)] + field_parts(p, f)) + "। सही है?"
+    en_ = ". ".join([who_en(p)] + field_parts_en(f)) + ". Is that right?"
     return Line(hi, en_)
 
 
