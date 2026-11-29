@@ -502,13 +502,14 @@
     },
     {
       title: "Messy input",
-      story: "Real speech is messy: two women with the same name, a reading that cannot be right, a baby named only by the father, a new person, and changing your mind.",
+      story: "Real speech is messy: two women with the same name, a reading that cannot be right, a baby named only through the father (\u201cMohan's son\u201d), a new person, and changing your mind.",
       about: "Each one works on its own, from the home screen.",
       steps: [
         ["Sunita, Rampur, BP 130 by 80", "Two Sunitas live in Rampur, so the app asks which one"],
         ["Sunita Kumari", "Picks Sunita Kumari (answer to the question above)"],
         ["Sunita Devi, BP 410 by 90", "An impossible BP: the app asks for it again"],
-        ["Mohan ka beta, Penta do ka teeka laga", "Mohan's son got his Penta 2 vaccine (found through the father's name)"],
+        ["Mohan ka beta, Penta do ka teeka laga",
+          "\u201cMohan's son got his Penta 2 shot\u201d (a routine baby vaccine). She did not say the baby's name: the app finds Mohan's son in her list, 10-week-old Golu, and reads back \u201cGolu, son of Mohan\u201d"],
         ["रामकली, पांचवां महीना, बीपी 120 बाय 80", "Ramkali, not in the list, 5th month, BP 120/80 (typed in Devanagari): offers to add her"],
         ["Rehne do", "Never mind: drops the visit that is not saved yet"],
       ],
