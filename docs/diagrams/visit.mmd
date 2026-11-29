@@ -1,0 +1,19 @@
+stateDiagram-v2
+  [*] --> Capture
+  Capture --> Clarify: something missing or unclear
+  Clarify --> Capture: answer
+  Capture --> Confirm: fields found
+  Confirm --> Confirm: correction
+  Confirm --> Discarded: rehne do
+  Confirm --> Saved: haan
+  Saved --> Check: pregnant woman or child under 5
+  Saved --> Done: anyone else
+  Check --> Check: next question
+  Check --> Result: no more questions
+  Result --> Route: red
+  Result --> Book: yellow
+  Result --> Done: green
+  Route --> Book: transport answered
+  Book --> Done: slot chosen
+  Discarded --> [*]
+  Done --> [*]

@@ -1,0 +1,29 @@
+flowchart TB
+  subgraph phone [Phone browser]
+    ui[app.js: screens, mic, storage]
+    rec[Chrome speech recognition]
+  end
+
+  subgraph server [Python server]
+    api[main.py: API]
+    engine[engine.py: conversation]
+    logic[Rule modules]
+    speech[speech.py: Sarvam and clips]
+    clips[(Recorded clips)]
+  end
+
+  subgraph outside [Outside services]
+    google([Google speech])
+    saaras([Sarvam Saaras])
+    bulbul([Sarvam Bulbul])
+  end
+
+  ui --- rec
+  rec --> google
+  ui <-->|each turn and each clip| api
+  api --> engine
+  engine --> logic
+  api --> speech
+  speech --> clips
+  speech -.->|key set| saaras
+  speech -.->|key set| bulbul

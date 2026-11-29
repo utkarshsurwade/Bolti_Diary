@@ -21,37 +21,9 @@ Terms: **ASHA** = Accredited Social Health Activist, the village health worker. 
 
 ## 2. System overview
 
-```mermaid
-flowchart TB
-  subgraph phone [Phone browser]
-    ui[app.js: screens, mic, storage]
-    rec[Chrome speech recognition]
-  end
+![System overview: phone browser, Python server and outside services](docs/diagrams/system.svg)
 
-  subgraph server [Python server]
-    api[main.py: API]
-    engine[engine.py: conversation]
-    logic[Rule modules]
-    speech[speech.py: Sarvam and clips]
-    clips[(Recorded clips)]
-  end
-
-  subgraph outside [Outside services]
-    google([Google speech])
-    saaras([Sarvam Saaras])
-    bulbul([Sarvam Bulbul])
-  end
-
-  ui --- rec
-  rec --> google
-  ui <-->|each turn and each clip| api
-  api --> engine
-  engine --> logic
-  api --> speech
-  speech --> clips
-  speech -.->|key set| saaras
-  speech -.->|key set| bulbul
-```
+<sub>Source: [`docs/diagrams/system.mmd`](docs/diagrams/system.mmd)</sub>
 
 "Rule modules" stands for `parser.py`, `people.py`, `triage.py`, `booking.py`, `followup.py` and `lines.py`; section 3 describes each. The browser plays clips itself and falls back to the device's voice.
 
@@ -96,25 +68,9 @@ Two rules hold everywhere:
 
 ## 4. One turn, end to end
 
-```mermaid
-sequenceDiagram
-  participant A as ASHA
-  participant B as Browser
-  participant G as Chrome recognition
-  participant S as Server turn API
-  participant C as Server clip API
+![One turn, end to end](docs/diagrams/turn.svg)
 
-  A->>B: taps the mic and speaks
-  B->>G: audio stream, hi-IN
-  G-->>B: transcript in Devanagari
-  B->>S: POST transcript, state and time
-  S->>S: parse, match person, validate, next state
-  S-->>B: line to say, clip URL, screen, new state
-  B->>C: GET clip
-  C-->>B: MP3, recorded or cached or generated
-  B->>A: plays the read-back and shows it on screen
-  Note over B: mic reopens only after playback ends
-```
+<sub>Source: [`docs/diagrams/turn.mmd`](docs/diagrams/turn.mmd)</sub>
 
 When a Sarvam key is set and Saaras is enabled, the browser records the audio itself and posts it to `/api/stt` instead of using Chrome's recognition. Everything after the transcript is the same.
 
@@ -124,27 +80,9 @@ When a Sarvam key is set and Saaras is enabled, the browser records the audio it
 
 A visit:
 
-```mermaid
-stateDiagram-v2
-  [*] --> Capture
-  Capture --> Clarify: something missing or unclear
-  Clarify --> Capture: answer
-  Capture --> Confirm: fields found
-  Confirm --> Confirm: correction
-  Confirm --> Discarded: rehne do
-  Confirm --> Saved: haan
-  Saved --> Check: pregnant woman or child under 5
-  Saved --> Done: anyone else
-  Check --> Check: next question
-  Check --> Result: no more questions
-  Result --> Route: red
-  Result --> Book: yellow
-  Result --> Done: green
-  Route --> Book: transport answered
-  Book --> Done: slot chosen
-  Discarded --> [*]
-  Done --> [*]
-```
+![Conversation states for one visit](docs/diagrams/visit.svg)
+
+<sub>Source: [`docs/diagrams/visit.mmd`](docs/diagrams/visit.mmd)</sub>
 
 Every finished conversation returns to the home screen. From there she can also:
 
@@ -370,6 +308,8 @@ requirements.txt
 .env.example
 README.md
 architecture.md
+docs/
+  diagrams/
 ```
 
 ## 17. Key decisions
