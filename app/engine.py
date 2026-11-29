@@ -173,6 +173,7 @@ def finish(t: Turn) -> dict:
     p = t.person()
     if p and t.screen.get("title"):
         t.screen["note"] = lines.person_note_en(p, t.today)
+        t.screen["person_id"] = p["id"]
     t.s["last_screen"] = t.screen
     return t.reply()
 

@@ -317,7 +317,18 @@
     level.hidden = !(screen.level && LEVEL_LABEL[screen.level]);
     level.textContent = LEVEL_LABEL[screen.level] || "";
     $("title").textContent = screen.title || (screen.kind === "home" ? "New visit" : "");
-    $("note").textContent = screen.note || "";
+    const note = $("note");
+    note.textContent = screen.note || "";
+    if (screen.note && screen.person_id) {
+      note.append(" · ", el("a", { href: "#people-box", class: "note-link", onclick: (e) => {
+        e.preventDefault();
+        $("demo").open = true;
+        $("people-box").open = true;
+        const row = document.querySelector(`#people tr[data-id="${screen.person_id}"]`);
+        (row || $("people-box")).scrollIntoView({ behavior: "smooth", block: "center" });
+      } }, "see the list"));
+    }
+    showPeople();
     $("say").textContent = say || "";
     $("say-en").textContent = sayEn || "";
     const rows = $("rows");
@@ -563,7 +574,8 @@
     for (const h of ["Name", "Village", "Who", "Family"]) head.append(el("th", {}, h));
     table.append(head);
     for (const p of list) {
-      const tr = el("tr");
+      const tr = el("tr", { "data-id": p.id });
+      if (S.lastScreen && S.lastScreen.person_id === p.id) tr.className = "found";
       let who = GROUP_EN[p.group] || p.group;
       if (p.group === "pregnant" && p.month) who += `, month ${p.month}`;
       const family = p.relative ? `${RELATION_EN[p.relation] || ""} ${p.relative}`.trim() : "";

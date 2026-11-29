@@ -173,6 +173,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 .people { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
 .people th, .people td { text-align: start; padding: 4px 6px; border-bottom: 1px solid var(--line); }
 .people th { color: var(--muted); }
+.people tr.found td { background: #fff3c4; font-weight: 700; }
+.people tr.found td:first-child::before { content: "\2192  "; color: var(--brand); }
+.note-link { color: var(--brand); font-weight: 600; }
+.people-box { margin: 12px 0 4px; border-top: 1px solid var(--line); padding-top: 6px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .chips button {
   border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 12px;

@@ -100,12 +100,12 @@
         <button type="button" id="next-day" class="ghost">Next day →</button>
         <button type="button" id="today" class="ghost">Back to today</button>
       </div>
-      <div id="chips"></div>
-      <details class="people-box">
-        <summary>The ASHA's list: 12 made-up people in two villages</summary>
-        <p class="case-about">An ASHA keeps a list of the families she looks after. The app fills in the village and family from this list, so she only has to say the name. That is where "Rampur" comes from when you say "Sunita Devi".</p>
+      <details class="people-box" id="people-box" open>
+        <summary>The ASHA's list of families (12 made-up people)</summary>
+        <p class="case-about">Every ASHA is assigned the families in her villages and keeps a register of them: who is pregnant, which babies are due for vaccines, who the parents are. The app comes with this sample register. When she says a name, or "Mohan's son", the app looks the person up here and fills in the village and family. The person it found is highlighted.</p>
         <div id="people"></div>
       </details>
+      <div id="chips"></div>
       <div class="demo-row">
         <button type="button" id="reset" class="ghost danger">Clear all data</button>
         <label class="toggle"><input type="checkbox" id="use-saaras"> Use Sarvam speech recognition</label>
