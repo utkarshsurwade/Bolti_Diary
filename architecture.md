@@ -222,7 +222,7 @@ In a test on 29 Nov with 26 recordings of the test sentences (two synthetic voic
 | Order | Source | Notes |
 |---|---|---|
 | 1 | Recorded Bulbul clip in `static/audio/` | All fixed lines and every reply in the demo cases, including "Play the full story" end to end (the demo clock makes its slot times and tokens the same on any date). Same voice on every phone, no key needed. |
-| 2 | Server cache | Lines generated live earlier. |
+| 2 | Server cache | Lines generated live earlier, held in memory only (never on disk) and reused. |
 | 3 | Live Bulbul through `/api/tts` | Only with a key. The result is cached. |
 | 4 | The device's Hindi voice | Prefers a voice whose name contains "Google", then any `hi-IN` voice. If playback ends much faster than the text could be spoken (about 0.03 s per character), the line counts as skipped and the next voice is tried. |
 
@@ -276,7 +276,7 @@ Seed data: 12 made-up people in Rampur and Sonpur, including two Sunitas in Ramp
 
 ## 14. Security and privacy
 
-- No patient data is stored or logged on the server. Transcripts are processed in memory only.
+- No patient data is stored or logged on the server. Transcripts are processed in memory only, the request log is switched off (a request line would contain the spoken text), and voice clips generated live are kept in memory, not on disk.
 - All people in the prototype are made up.
 - `/api/tts` speaks only signed text that the server itself produced (section 6).
 - `/api/tts` and `/api/stt` are rate-limited per client on the live link to protect the Sarvam credit.

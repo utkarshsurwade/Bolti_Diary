@@ -226,3 +226,5 @@ plan.md
 # Local
 .DS_Store
 cache/
+# The pitch deck is uploaded to the hackathon form; kept out of the repo like plan.md
+deck/

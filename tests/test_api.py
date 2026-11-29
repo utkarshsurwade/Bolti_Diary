@@ -39,8 +39,7 @@ def test_tts_without_key_says_key_not_set(monkeypatch):
     assert r.status_code == 404 and r.json() == {"error": "key not set"}
 
 
-def test_tts_with_key_uses_bulbul(monkeypatch, tmp_path):
-    monkeypatch.setattr(speech, "CACHE_DIR", tmp_path)
+def test_tts_with_key_uses_bulbul(monkeypatch):
     monkeypatch.setattr(speech, "bulbul", lambda text: b"ID3fake")
     text = "एक और लाइन"
     r = client(monkeypatch, key="test").get("/api/tts", params={"text": text, "sig": main.sign(text)})
@@ -104,3 +103,31 @@ def test_saaras_sends_a_bare_content_type(monkeypatch):
 def test_status_names_the_voices(monkeypatch):
     s = client(monkeypatch).get("/api/status").json()
     assert s["tts_voice"] == "bulbul:v4-flash / ritu_hi_medical" and s["stt_model"] == "saaras:v4"
+
+
+def test_live_clips_are_kept_in_memory_not_on_disk(monkeypatch, tmp_path):
+    """A spoken line can name a person, so nothing generated for a visit is written to disk."""
+    calls = []
+
+    class Reply:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            import base64
+            return {"audios": [base64.b64encode(b"ID3audio").decode()]}
+
+    def fake_post(url, headers, json, timeout):
+        calls.append(json["text"])
+        return Reply()
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("SARVAM_API", "k")
+    monkeypatch.setattr(speech.httpx, "post", fake_post)
+    monkeypatch.setattr(speech, "_cache", type(speech._cache)())
+    text = "सुनीता देवी, रामपुर। बीपी 150 बाय 90। सही है? (test)"
+    assert speech.generate(text) == b"ID3audio"
+    assert speech.generate(text) == b"ID3audio"      # the second request reuses the clip
+    assert calls == [text]
+    assert list(tmp_path.iterdir()) == []
+    assert not hasattr(speech, "CACHE_DIR")

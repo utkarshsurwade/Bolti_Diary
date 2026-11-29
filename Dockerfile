@@ -11,8 +11,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
 
-RUN useradd --create-home bolti && mkdir -p /srv/cache && chown bolti /srv/cache
+RUN useradd --create-home bolti
 USER bolti
 
 EXPOSE 3000
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-3000}"]
+# No access log: request lines would include the spoken text, which can name a person.
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-3000} --no-access-log"]

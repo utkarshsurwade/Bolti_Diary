@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -139,5 +138,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    os.environ.setdefault("CLIP_CACHE_DIR", str(ROOT / "cache"))
     main()

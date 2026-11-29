@@ -3,6 +3,9 @@
 Everything here is optional. Without SARVAM_API the recorded clips in
 static/audio still play, and the browser falls back to Chrome's recognition and
 the phone's own voice. The key is only read here, on the server.
+
+Clips generated live are kept in memory only, never on disk: a spoken line can
+contain a person's name and readings, and the server stores nothing about a visit.
 """
 
 from __future__ import annotations
@@ -13,7 +16,7 @@ import json
 import logging
 import os
 import threading
-from collections import defaultdict
+from collections import OrderedDict, defaultdict
 from pathlib import Path
 
 import httpx
@@ -21,7 +24,7 @@ import httpx
 log = logging.getLogger("bolti.speech")
 
 AUDIO_DIR = Path(__file__).parent / "static" / "audio"
-CACHE_DIR = Path(os.environ.get("CLIP_CACHE_DIR", Path(__file__).resolve().parent.parent / "cache"))
+MAX_CACHED_CLIPS = 300     # live clips kept in memory for reuse (a few megabytes)
 TTS_URL = "https://api.sarvam.ai/text-to-speech"
 STT_URL = "https://api.sarvam.ai/speech-to-text"
 TTS_MODEL = os.environ.get("BULBUL_MODEL", "bulbul:v4-flash")
@@ -33,6 +36,8 @@ TIMEOUT = httpx.Timeout(20.0, connect=5.0)
 AUDIO_EXT = {"audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "m4a", "audio/x-m4a": "m4a", "audio/aac": "aac",
              "audio/mpeg": "mp3", "audio/wav": "wav", "audio/x-wav": "wav", "audio/wave": "wav"}
 _generating: dict[str, threading.Lock] = defaultdict(threading.Lock)
+_cache: OrderedDict[str, bytes] = OrderedDict()
+_cache_lock = threading.Lock()
 
 
 def key() -> str:
@@ -56,7 +61,7 @@ _INDEX = _recorded_index()
 def available(text: str) -> bool:
     """Whether /api/tts can answer for this line: a clip exists, or live Bulbul is possible."""
     name = _INDEX.get(text)
-    return bool(key()) or bool(name and (AUDIO_DIR / name).is_file()) or (CACHE_DIR / f"{clip_id(text)}.mp3").is_file()
+    return bool(key()) or bool(name and (AUDIO_DIR / name).is_file()) or text in _cache
 
 
 def recorded(text: str) -> bytes | None:
@@ -69,8 +74,19 @@ def recorded(text: str) -> bytes | None:
 
 
 def cached(text: str) -> bytes | None:
-    path = CACHE_DIR / f"{clip_id(text)}.mp3"
-    return path.read_bytes() if path.is_file() else None
+    with _cache_lock:
+        audio = _cache.get(text)
+        if audio is not None:
+            _cache.move_to_end(text)
+        return audio
+
+
+def _remember(text: str, audio: bytes) -> None:
+    with _cache_lock:
+        _cache[text] = audio
+        _cache.move_to_end(text)
+        while len(_cache) > MAX_CACHED_CLIPS:
+            _cache.popitem(last=False)
 
 
 def bulbul(text: str) -> bytes | None:
@@ -90,11 +106,7 @@ def bulbul(text: str) -> bytes | None:
     except (httpx.HTTPError, KeyError, IndexError, ValueError) as e:
         log.warning("Bulbul failed: %s", type(e).__name__)
         return None
-    try:
-        CACHE_DIR.mkdir(parents=True, exist_ok=True)
-        (CACHE_DIR / f"{clip_id(text)}.mp3").write_bytes(audio)
-    except OSError:
-        pass
+    _remember(text, audio)
     return audio
 
 
