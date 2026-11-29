@@ -340,3 +340,28 @@ def test_last_screen_of_a_visit_still_says_whose_it_was(v):
     assert v.reply["screen"]["note"].startswith("Found in the ASHA's list · Rampur")
     v.say("aaj ka saar")
     assert "person_id" not in v.reply["screen"]
+
+
+def test_breathing_is_fine_is_not_recorded_as_fast_breathing(v):
+    """ "Saans theek hai" answers "is the breathing fast?" with a no; a bare "theek hai" is asked again, not guessed."""
+    v.say("छोटू को तीन दिन से बुखार है, खांसी भी है")
+    v.say("हां")
+    assert v.say("ले रहा है") == "सांस तेज़ चल रही है?"
+    assert v.say("सांस ठीक है") == "झटके आए, या बच्चा बहुत सुस्त है?"
+    assert v.say("ठीक है") == "माफ़ कीजिए, समझ नहीं आया। झटके आए, या बच्चा बहुत सुस्त है?"
+    assert v.say("नहीं").startswith("तीन दिन से बुखार है। कल पीएचसी में दिखाएं।")
+    visit = v.db["visits"][-1]
+    assert visit["result_level"] == "yellow"
+    assert visit["answers"] == {"feeding": "yes", "breathing": "no", "fits_sleepy": "no"}
+
+
+def test_chahiye_alone_is_a_yes_to_the_vehicle(v):
+    v.say("Sunita Devi, saatvaan mahina, BP 150 by 90, pairon mein soojan")
+    assert v.say("Haan").endswith("गाड़ी चाहिए?")
+    assert v.say("चाहिए").startswith("102 का बटन दबाइए।")
+
+
+def test_asking_who_to_visit_today_reads_the_list_not_a_new_name(v):
+    said = v.say("आज किसके पास जाना है")
+    assert "सूची में नहीं" not in said and v.step != "add_person"
+    assert v.reply["screen"]["kind"] == "due"

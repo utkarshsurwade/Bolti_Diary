@@ -663,7 +663,7 @@ def step_check(t: Turn, text: str) -> None:
             days = int(n) if isinstance(n, (int, float)) and len(parser.Tokens(text)) <= 2 else None
         value = days
     else:
-        value = parser.yes_no(text)
+        value = parser.answer(q, text)
     if value is None:
         if t.ctx.get("q_tries", 0) == 0:
             t.ctx["q_tries"] = 1
@@ -702,7 +702,7 @@ def show_result(t: Turn, level: str, reasons: list[str]) -> None:
 
 
 def step_route(t: Turn, text: str) -> None:
-    yn = parser.yes_no(text)
+    yn = parser.answer("vehicle", text)
     if yn is None and t.s["tries"] == 0:
         t.s["tries"] = 1
         t.say(lines.TRANSPORT_ASK)
@@ -783,7 +783,7 @@ def step_book(t: Turn, text: str) -> None:
 def step_transport_after(t: Turn, text: str) -> None:
     p = t.person()
     appt = next(a for a in t.db["appointments"] if a["id"] == t.ctx["appt_id"])
-    yn = parser.yes_no(text)
+    yn = parser.answer("vehicle", text)
     if yn is None and t.s["tries"] == 0:
         t.s["tries"] = 1
         t.say(lines.TRANSPORT_ASK)
@@ -857,7 +857,7 @@ def recheck(t: Turn) -> dict:
 
 
 def yes_no_step(t: Turn, text: str, key: str, line: str) -> bool:
-    yn = parser.yes_no(text)
+    yn = parser.answer(key, text)
     if yn is None:
         if t.s["tries"] == 0:
             t.s["tries"] = 1

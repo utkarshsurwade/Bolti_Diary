@@ -37,9 +37,23 @@ def test_vaccine_given(text):
     ("upar 140 neeche 90", (140, 90)),
     ("ek sau chaalis by nabbe", (140, 90)),
     ("बीपी एक सौ तीस बाय अस्सी", (130, 80)),
+    # The everyday Hindi ways of saying a reading; Sarvam's recognition writes them just like this.
+    ("BP 140 bata 90", (140, 90)),
+    ("गीता देवी, बीपी 120 बटा 80।", (120, 80)),
+    ("बीपी एक सौ चालीस बटे नब्बे", (140, 90)),
+    ("गीता देवी, बीपी ऊपर का 140, नीचे का 90।", (140, 90)),
+    ("upar wala 150 neeche wala 95", (150, 95)),
 ])
 def test_bp_forms(text, bp):
     assert p.parse_visit(text)["bp"] == {"sys": bp[0], "dia": bp[1]}
+
+
+@pytest.mark.parametrize("text", ["Kamla ke do bete hain, teen din se bukhar", "do baat, teen din se khansi",
+                                  "upar wale ghar mein 3 bachche, neeche 2"])
+def test_two_numbers_near_everyday_words_are_not_a_bp(text):
+    f = p.parse_visit(text)
+    assert "bp" not in f
+    assert not [d for d in f.get("doubtful", []) if d["field"] == "bp"]
 
 
 def test_impossible_bp_is_doubtful_not_recorded():
@@ -154,3 +168,35 @@ def test_cancel_spellings(text):
 ])
 def test_name_finder_ignores_words_with_a_meaning(text, name):
     assert p.leading_name(text) == name
+
+
+# People answer the app's questions by repeating them more often than by saying yes or no.
+@pytest.mark.parametrize("question,text,want", [
+    ("feeding", "ले रहा है", "yes"), ("feeding", "हाँ, दूध पी रहा है", "yes"), ("feeding", "नहीं ले रहा", "no"),
+    ("breathing", "तेज़ चल रही है", "yes"), ("breathing", "हाँ", "yes"), ("breathing", "तेज़ नहीं है", "no"),
+    ("breathing", "सांस ठीक है", "no"), ("breathing", "ठीक है", None),
+    ("fits_sleepy", "बहुत सुस्त है", "yes"), ("fits_sleepy", "सब ठीक है", "no"), ("fits_sleepy", "नहीं आए", "no"),
+    ("danger_general", "कुछ नहीं", "no"), ("danger_general", "ठीक है", None), ("danger_general", "pata nahi", None),
+    ("sick", "अभी भी बुखार है", "yes"), ("sick", "अब ठीक है", "no"),
+    ("went", "गई थी", "yes"), ("went", "नहीं गई", "no"),
+    ("tablets", "रोज़ ले रही है", "yes"), ("tablets", "नहीं ले रही", "no"),
+    ("vehicle", "चाहिए", "yes"), ("vehicle", "नहीं चाहिए", "no"), ("vehicle", "haan", "yes"),
+])
+def test_answers_that_repeat_the_question(question, text, want):
+    assert p.answer(question, text) == want
+
+
+@pytest.mark.parametrize("text", ["सुनीता देवी सात महीने पेट से है बीपी 140/90 पैर सूजे हुए हैं", "pair sooj gaye hain"])
+def test_swelling_said_as_a_verb(text):
+    assert "swelling" in p.parse_visit(text)["symptoms"]
+
+
+@pytest.mark.parametrize("text,want", [("आज किसके पास जाना है", "due_list"), ("aaj kahan jana hai", "due_list"),
+                                       ("आज का सारांश", "summary")])
+def test_list_and_summary_asked_in_other_words(text, want):
+    assert p.intent(text) == want
+
+
+@pytest.mark.parametrize("text", ["रहने दीजिए", "rehne dijiye", "जाने दो"])
+def test_discard_said_politely(text):
+    assert p.is_discard(text)

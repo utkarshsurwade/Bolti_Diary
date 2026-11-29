@@ -247,14 +247,16 @@ YES = phrases("haan", "ha", "han", "haa", "haanji", "haan ji", "ji haan", "ji", 
 NO = phrases("nahi", "nahin", "nai", "na", "no", "galat", "mat", "नहीं", "नही", "ना", "गलत", "ग़लत", "मत")
 DONT_KNOW = phrases("pata nahi", "pata nahin", "nahi pata", "maloom nahi", "malum nahi", "nahi maloom", "pta nahi",
                     "पता नहीं", "नहीं पता", "मालूम नहीं", "नहीं मालूम")
-DISCARD = phrases("rehne do", "rahne do", "chhodo", "chhod do", "mat likho", "cancel karo visit",
-                  "रहने दो", "छोड़ो", "छोड़ दो", "मत लिखो")
+DISCARD = phrases("rehne do", "rahne do", "rehne dijiye", "rahne dijiye", "rehne dein", "chhodo", "chhod do",
+                  "chhod dijiye", "jaane do", "mat likho", "cancel karo visit",
+                  "रहने दो", "रहने दीजिए", "रहने दें", "छोड़ो", "छोड़ दो", "छोड़ दीजिए", "जाने दो", "मत लिखो")
 NEGATION = phrases("nahi", "nahin", "nai", "na", "no", "koi nahi", "नहीं", "नही", "ना")
 
 SYMPTOMS: dict[str, list[tuple[str, ...]]] = {
     "fever": phrases("bukhar", "bukhaar", "bukar", "taap", "fever", "बुखार", "ताप", "बुख़ार"),
     "cough": phrases("khansi", "khaansi", "cough", "खांसी", "खाँसी"),
-    "swelling": phrases("soojan", "sujan", "sujun", "swelling", "सूजन", "सुजन"),
+    "swelling": phrases("soojan", "sujan", "sujun", "swelling", "sooje", "sooja", "sooj gaye", "sooj gaya",
+                        "सूजन", "सुजन", "सूजे", "सूजा", "सूज गए", "सूज गया"),
     "headache": phrases("sir dard", "sirdard", "sar dard", "sardard", "sir mein dard", "headache",
                         "सिर दर्द", "सिरदर्द", "सर दर्द", "सिर में दर्द"),
     "blurred_vision": phrases("dhundhla", "dhundla", "dhundhala", "blurred", "dikhai nahi", "aankh",
@@ -295,9 +297,24 @@ _VACCINE_WORD = phrases("teeka", "tika", "tikka", "vaccine", "injection", "ट�
 _GIVEN_VACCINE = phrases("laga", "lagaya", "lag gaya", "diya", "di", "लगा", "लगाया", "लग गया", "दिया")
 
 _BP = phrases("bp", "bipi", "b p", "blood pressure", "बीपी", "बी पी", "ब्लड प्रेशर")
-_BP_JOIN = {skeleton(w) for w in ("by", "bay", "bai", "baay", "over", "upon", "par", "aur", "बाय", "बाई")}
+# "140 by 90", and the everyday Hindi "140 bata 90" (बटा, बटे: "over")
+_BP_JOIN = {skeleton(w) for w in ("by", "bay", "bai", "baay", "over", "upon", "par", "aur", "bata", "bate",
+                                  "बाय", "बाई", "बटा", "बटे")}
 _UPPER = phrases("upar", "upper", "ऊपर")
 _LOWER = phrases("neeche", "niche", "lower", "नीचे")
+_BP_FILLER = {skeleton(w) for w in ("ka", "ki", "wala", "wali", "का", "की", "वाला", "वाली")}   # "upar ka 140", "neeche wala 90"
+
+
+def _number_after(tok: "Tokens", i: int):
+    """The number at position i, or just after one or two filler words there."""
+    for _ in range(3):
+        n = tok.number_at(i)
+        if n is not None:
+            return n
+        if i >= len(tok.skel) or tok.skel[i] not in _BP_FILLER:
+            return None
+        i += 1
+    return None
 _MONTH = {skeleton(w) for w in ("mahina", "mahine", "maheena", "mahena", "month", "months",
                                 "महीना", "महीने", "माह", "mah")}
 _ORDINALS = {skeleton(w): v for w, v in {
@@ -390,14 +407,14 @@ def _bp(tok: Tokens, fields: dict, doubtful: list) -> None:
             pairs.append((a, b))
             break
     if not pairs:
-        # "upar 140 neeche 90"
+        # "upar 140 neeche 90", "upar ka 140, neeche ka 90"
         for up in _UPPER:
             iu = tok.find(up)
-            if iu >= 0 and tok.number_at(iu + len(up)) is not None:
+            if iu >= 0 and _number_after(tok, iu + len(up)) is not None:
                 for lo in _LOWER:
                     il = tok.find(lo, iu)
-                    if il >= 0 and tok.number_at(il + len(lo)) is not None:
-                        pairs.append((tok.number_at(iu + len(up)), tok.number_at(il + len(lo))))
+                    if il >= 0 and _number_after(tok, il + len(lo)) is not None:
+                        pairs.append((_number_after(tok, iu + len(up)), _number_after(tok, il + len(lo))))
     if not pairs:
         if tok.has_any(_BP):
             # "BP 140" with no second number: heard, but incomplete
@@ -548,15 +565,59 @@ def yes_no(text: str):
     return None
 
 
+# People often answer a question by repeating it ("le raha hai", "saans theek hai", "chahiye") instead of saying
+# yes or no. These are the repeats each question understands; "yes" always means yes to the question as asked.
+_ECHO = {
+    "feeding": {"yes": phrases("le raha", "le rahi", "pee raha", "pee rahi", "pi raha", "pi rahi", "kha raha", "kha rahi",
+                               "ले रहा", "ले रही", "पी रहा", "पी रही", "खा रहा", "खा रही")},
+    "breathing": {"yes": phrases("tez", "tej", "phool", "तेज़", "तेज", "फूल"),
+                  "no": phrases("saans theek", "saans normal", "theek chal", "normal chal", "aaram se",
+                                "सांस ठीक", "साँस ठीक", "सांस नॉर्मल", "ठीक चल", "नॉर्मल चल", "आराम से")},
+    "fits_sleepy": {"yes": phrases("jhatke aaye", "jhatka aaya", "sust hai", "bahut sust",
+                                   "झटके आए", "झटका आया", "सुस्त है", "बहुत सुस्त")},
+    "sick": {"yes": phrases("abhi bhi", "bukhar hai", "अभी भी", "बुखार है"),
+             "no": phrases("ab theek", "theek ho gaya", "theek ho gayi", "utar gaya", "अब ठीक", "ठीक हो गया", "ठीक हो गई",
+                           "उतर गया")},
+    "went": {"yes": phrases("gayi thi", "gaya tha", "gayi", "gaya", "dikha aayi", "ho aayi",
+                            "गई थी", "गया था", "गई", "गया", "दिखा आई", "हो आई")},
+    "tablets": {"yes": phrases("le rahi", "le raha", "kha rahi", "kha raha", "ले रही", "ले रहा", "खा रही", "खा रहा")},
+    "vehicle": {"yes": phrases("chahiye", "chahie", "bula do", "bulao", "bhej do", "चाहिए", "बुला दो", "बुलाओ", "भेज दो")},
+}
+# Questions where "yes" means a danger sign is there. For these, "theek hai" is not taken as a yes: it more likely
+# means "it is fine". It is asked again instead of guessed (and counts as the sign being there only if still unclear).
+DANGER_QUESTIONS = {"danger_general", "breathing", "fits_sleepy", "sick"}
+_ALL_FINE = phrases("sab theek", "sab thik", "सब ठीक")
+_FINE = set(phrases("theek", "thik", "theek hai", "sahi", "sahi hai", "ok", "okay", "ठीक", "ठीक है", "सही", "सही है", "ओके"))
+_PLAIN_YES = [y for y in YES if y not in _FINE]
+
+
+def answer(question: str, text: str):
+    """'yes', 'no' or None for a reply to one of the app's own questions (see _ECHO)."""
+    tok = Tokens(text)
+    if not len(tok) or tok.has_any(DONT_KNOW):
+        return None
+    echo = _ECHO.get(question, {})
+    danger = question in DANGER_QUESTIONS
+    if tok.has_any(NO) or tok.has_any(echo.get("no", [])) or (danger and tok.has_any(_ALL_FINE)):
+        return "no"
+    if tok.has_any(echo.get("yes", [])):
+        return "yes"
+    if tok.has_any(_PLAIN_YES if danger else YES):
+        return "yes"
+    return None
+
+
 def is_discard(text: str) -> bool:
     return Tokens(text).has_any(DISCARD)
 
 
 _INTENTS = {
     "due_list": phrases("aaj ki list", "aaj ka kaam", "aaj ke kaam", "kaam ki list", "due list", "list sunao",
-                        "aaj kya karna", "आज की लिस्ट", "आज का काम", "आज के काम", "लिस्ट"),
-    "summary": phrases("aaj ka saar", "saar", "summary", "hisaab", "aaj ka hisaab", "din ka saar",
-                       "आज का सार", "सार", "हिसाब", "समरी"),
+                        "aaj kya karna", "kiske paas jana", "kis ke paas jana", "kahan jana", "kisko dekhna",
+                        "आज की लिस्ट", "आज का काम", "आज के काम", "लिस्ट", "किसके पास जाना", "कहां जाना", "कहाँ जाना",
+                        "किसको देखना"),
+    "summary": phrases("aaj ka saar", "saar", "saransh", "saaransh", "summary", "hisaab", "aaj ka hisaab", "din ka saar",
+                       "आज का सार", "सार", "सारांश", "हिसाब", "समरी"),
     "cancel": phrases("cancel", "radd", "kainsal", "kainsil", "kensal", "cancil", "कैंसल", "कैंसिल", "केंसल", "केंसिल",
                       "कैन्सल", "कैन्सिल", "रद्द"),
     "move": phrases("kar do", "badal do", "badlo", "shift", "move", "कर दो", "बदल दो", "बदलो"),
