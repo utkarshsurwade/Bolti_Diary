@@ -13,6 +13,7 @@
   const OFFSET_KEY = "bolti.dayOffset";
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const SECONDS_PER_CHAR_MIN = 0.03; // device voice faster than this skipped the line
+  const REOPEN_DELAY_MS = 450;        // pause before the mic reopens, so it does not hear the app's own voice
 
   const $ = (id) => document.getElementById(id);
   const el = (tag, attrs = {}, text) => {
@@ -91,7 +92,9 @@
     S.busy = false;
     await speakParts(data.parts || []);
     setMic();
-    if (data.listen && S.voiceMode && !S.busy) startListening();
+    if (data.listen && S.voiceMode && !S.busy) {
+      setTimeout(() => { if (!S.busy && !S.speaking && !S.listening) startListening(); }, REOPEN_DELAY_MS);
+    }
   }
 
   // ---------------------------------------------------------------- voice out
@@ -120,9 +123,15 @@
       const finish = (ok) => { if (!done) { done = true; cleanup(); resolve(ok); } };
       const onEnd = () => finish(true);
       const onErr = () => finish(false);
-      const cleanup = () => { audio.removeEventListener("ended", onEnd); audio.removeEventListener("error", onErr); };
+      const onPause = () => finish(true);   // stopped by a tap on the mic
+      const cleanup = () => {
+        audio.removeEventListener("ended", onEnd);
+        audio.removeEventListener("error", onErr);
+        audio.removeEventListener("pause", onPause);
+      };
       audio.addEventListener("ended", onEnd);
       audio.addEventListener("error", onErr);
+      audio.addEventListener("pause", onPause);
       audio.src = url;
       audio.play().catch(() => finish(false));
     });
@@ -181,6 +190,7 @@
     rec.continuous = false;
     rec.maxAlternatives = 1;
     let finalText = "";
+    let lastInterim = "";
     rec.onresult = (e) => {
       let interim = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -188,6 +198,7 @@
         if (r.isFinal) finalText += r[0].transcript;
         else interim += r[0].transcript;
       }
+      lastInterim = interim;
       showHeard((finalText + " " + interim).trim(), true);
     };
     rec.onerror = (e) => {
@@ -202,9 +213,9 @@
       S.listening = false;
       S.rec = null;
       setMic();
-      const text = finalText.trim();
+      const text = (finalText || lastInterim).trim();
       if (text) send("speech", text);
-      else if (S.voiceMode) send("speech", "");   // nothing heard: the server asks again
+      else notice("I didn't hear anything. Tap the mic and speak.");   // silence is not sent as an answer
     };
     S.rec = rec;
     S.listening = true;

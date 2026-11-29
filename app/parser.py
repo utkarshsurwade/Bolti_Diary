@@ -316,6 +316,7 @@ _SINCE_YESTERDAY = phrases("kal se", "कल से")
 _SINCE_TODAY = phrases("aaj se", "आज से")
 
 RANGES = {"sys": (70, 220), "dia": (40, 140), "month": (1, 9), "weight": (1, 150), "days": (0, 60)}
+MIN_PULSE_PRESSURE = 15
 
 
 # ---------------------------------------------------------------------------
@@ -409,7 +410,8 @@ def _bp(tok: Tokens, fields: dict, doubtful: list) -> None:
     sys_, dia = pairs[0]
     lo_s, hi_s = RANGES["sys"]
     lo_d, hi_d = RANGES["dia"]
-    if lo_s <= sys_ <= hi_s and lo_d <= dia <= hi_d and sys_ > dia:
+    # The two readings must also be a believable distance apart (150/140 is not).
+    if lo_s <= sys_ <= hi_s and lo_d <= dia <= hi_d and sys_ - dia >= MIN_PULSE_PRESSURE:
         fields["bp"] = {"sys": int(sys_), "dia": int(dia)}
     else:
         doubtful.append({"field": "bp", "heard": f"{sys_} by {dia}"})
@@ -649,7 +651,15 @@ def parse_group(text: str):
 
 
 _NAME_STOP = {skeleton(w) for w in (
-    "ko", "ka", "ki", "ke", "ne", "hai", "he", "se", "aur", "bp", "bipi", "ji", "को", "का", "की", "के", "है")}
+    "ko", "ka", "ki", "ke", "ne", "hai", "he", "se", "aur", "bp", "bipi", "को", "का", "की", "के", "है",
+    "aai", "aayi", "aaya", "aaye", "thi", "tha", "the", "hain", "unko", "usko", "unki", "uski", "unka", "uska",
+    "ka", "mila", "mili", "dekha", "आई", "आया", "आए", "थी", "था", "थे", "हैं", "उनको", "उसको", "उनकी", "उसकी",
+    "उनका", "उसका", "मिली", "मिला", "देखा")}
+# Words that often open a sentence but are not part of a name ("Aaj Sumitra Tai aayi thi").
+_NAME_LEAD = {skeleton(w) for w in (
+    "aaj", "kal", "abhi", "haan", "ha", "to", "toh", "ek", "yeh", "ye", "wo", "woh", "mere", "meri", "hamare",
+    "naya", "nayi", "visit", "आज", "कल", "अभी", "हां", "हाँ", "तो", "एक", "ये", "यह", "वो", "मेरे", "मेरी",
+    "नया", "नई", "विज़िट")}
 
 
 def leading_name(text: str) -> str:
@@ -658,6 +668,8 @@ def leading_name(text: str) -> str:
     words = []
     for w in first.split():
         sk = skeleton(w)
+        if not words and sk in _NAME_LEAD:
+            continue
         if not sk or sk in _NAME_STOP or sk.isdigit() or any(c.isdigit() for c in sk):
             break
         if any((sk,) in plist for plist in SYMPTOMS.values()) or sk in _MONTH or sk in _ORDINALS:

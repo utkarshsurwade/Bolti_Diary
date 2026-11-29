@@ -68,6 +68,7 @@ class Turn:
         # A question asked again keeps the screen it was asked on.
         self.screen: dict = copy.deepcopy(state.get("last_screen")) or {"kind": "home"}
         self.listen = True
+        self.heard = False  # set when the input had words, so "not understood" differs from "not heard"
 
     # -- helpers ------------------------------------------------------------
     def say(self, text: str) -> None:
@@ -90,14 +91,13 @@ class Turn:
         pid = pid or self.ctx.get("person_id")
         return next((p for p in self.db["people"] if p["id"] == pid), None)
 
+    def sorry(self) -> str:
+        return lines.NOT_UNDERSTOOD if self.heard else lines.UNCLEAR
+
     def unclear(self, again: str, example: bool = False) -> None:
         self.s["tries"] += 1
-        if self.s["tries"] >= 2 and example:
-            self.say(lines.UNCLEAR)
-            self.say(lines.EXAMPLE)
-        else:
-            self.say(lines.UNCLEAR)
-            self.say(again)
+        self.say(self.sorry())
+        self.say(lines.EXAMPLE if self.s["tries"] >= 2 and example else again)
 
     def reply(self) -> dict:
         return {
@@ -135,8 +135,14 @@ def turn(state: dict | None, inp: dict, now: datetime) -> dict:
         t.listen = state["tries"] < 2  # stop reopening the mic after two silent tries
         return finish(t)
 
+    t.heard = True
     step = state["step"]
     handler = STEPS.get(step, step_home)
+    # A new visit for someone else, said mid-flow, starts afresh. An unsaved draft is dropped;
+    # a visit already saved at "haan" is kept.
+    if step not in ("home", "due_offer") and starts_new_visit(t, text):
+        t.go("home", keep_ctx=False)
+        handler = step_home
     # "Aaj ki list" and "aaj ka saar" work from anywhere; a visit saved at "haan" is kept.
     if step != "home" and parser.intent(text) in ("due_list", "summary"):
         t.go("home", keep_ctx=False)
@@ -147,6 +153,13 @@ def turn(state: dict | None, inp: dict, now: datetime) -> dict:
     else:
         handler(t, text)
     return finish(t)
+
+
+def starts_new_visit(t: Turn, text: str) -> bool:
+    if not meaningful(parser.parse_visit(text)):
+        return False
+    cands = people.match(text, t.db["people"])
+    return len(cands) == 1 and cands[0]["id"] != t.ctx.get("person_id")
 
 
 def finish(t: Turn) -> dict:
@@ -575,7 +588,7 @@ def step_check(t: Turn, text: str) -> None:
     if value is None:
         if t.ctx.get("q_tries", 0) == 0:
             t.ctx["q_tries"] = 1
-            t.say(lines.UNCLEAR)
+            t.say(t.sorry())
             t.say(lines.QUESTIONS[q])
             return
         value = None if q == "duration" else "unclear"
@@ -769,7 +782,7 @@ def yes_no_step(t: Turn, text: str, key: str, line: str) -> bool:
     if yn is None:
         if t.s["tries"] == 0:
             t.s["tries"] = 1
-            t.say(lines.UNCLEAR)
+            t.say(t.sorry())
             t.say(line)
             return False
         yn = "unclear"

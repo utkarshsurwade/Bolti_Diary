@@ -113,6 +113,7 @@ REASON_EN = {
 # --- fixed lines (also recorded as clips) ------------------------------------
 HOME = Line("नमस्ते दीदी। माइक दबाकर विज़िट के बारे में बोलिए।", "Namaste didi. Tap the mic and tell me about the visit.")
 UNCLEAR = Line("आवाज़ साफ़ नहीं आई, फिर से बोलिए।", "I couldn't hear that clearly. Please say it again.")
+NOT_UNDERSTOOD = Line("माफ़ कीजिए, समझ नहीं आया।", "Sorry, I didn't understand that.")
 EXAMPLE = Line("ऐसे बोलिए: सुनीता देवी, सातवां महीना, बीपी 140 बाय 90।",
                "Say it like this: Sunita Devi, 7th month, BP 140 by 90.")
 ASK_NAME = Line("किसका विज़िट है? नाम बोलिए।", "Whose visit is this? Say the name.")

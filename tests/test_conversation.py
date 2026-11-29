@@ -140,7 +140,7 @@ def test_vaccine_visit_saves_without_check(v):
 def test_unclear_check_answer_is_asked_once_then_cautious(v):
     v.say("Chhotu ko ek din se bukhar hai")
     v.say("haan")
-    assert v.say("pata nahi kya") .startswith("आवाज़ साफ़ नहीं आई")
+    assert v.say("pata nahi kya").startswith("माफ़ कीजिए, समझ नहीं आया।")
     # "nahi" inside the reply: a clear answer
     v2 = Visit()
     v2.say("Chhotu ko ek din se bukhar hai")
@@ -202,3 +202,36 @@ def test_every_line_has_english(v):
                  "Sunita, Rampur", "rehne do", "aaj ka saar"):
         v.say(text)
         assert v.reply["say_en"], text
+
+
+# --- found in the first laptop voice test (29 Nov) ------------------------------
+
+def test_new_visit_for_someone_else_does_not_mix_with_the_unsaved_one(v):
+    v.say("Sunita Devi, saatvaan mahina, BP 140 by 90, pairon mein soojan, iron ki goli khatam")
+    v.say("Nahi, BP 150 by 90")
+    said = v.say("Chhotu ko teen din se bukhar hai, khansi bhi hai")
+    assert said == "छोटू, सोनपुर। तीन दिन से बुखार। खांसी। सही है?"
+    assert v.state["ctx"]["fields"] == {"symptoms": ["fever", "cough"], "days": 3}
+    said = v.say("Sunita Devi, saatvaan mahina, BP 140 by 90, pairon mein soojan, iron ki goli khatam")
+    assert said == "सुनीता देवी, रामपुर। सातवां महीना। बीपी 140 बाय 90। सूजन। आयरन की गोली चाहिए। सही है?"
+
+
+def test_heard_but_not_understood_says_so(v):
+    v.say("Sunita Devi, BP 150 by 90")
+    assert v.say("आप कैसे हो") == "माफ़ कीजिए, समझ नहीं आया। हां या नहीं बोलिए।"
+
+
+def test_silence_says_not_heard(v):
+    v.say("Sunita Devi, BP 150 by 90")
+    r = engine.turn(v.state, {"kind": "speech", "text": ""}, DAY1)
+    assert r["say"].startswith("आवाज़ साफ़ नहीं आई")
+
+
+def test_natural_sentence_with_new_name():
+    v = Visit()
+    said = v.say("आज सुमित्रा ताई आई थी उनको 150 / 100 बीपी था एकदम हाई था")
+    assert said == "सुमित्रा ताई आपकी सूची में नहीं हैं। नया नाम जोड़ूं?"
+
+
+def test_bp_readings_too_close_together_are_asked_again(v):
+    assert v.say("Sunita Devi, BP 150 by 140") == "बीपी 150 बाय 140 सुना। बीपी फिर से बोलिए।"
