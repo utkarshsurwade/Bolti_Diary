@@ -25,6 +25,11 @@ def button(label: str, text: str) -> dict:
 YES_NO = [button("Yes", "हां"), button("No", "नहीं")]
 
 
+def yes_no(yes: str, no: str) -> list[dict]:
+    """Yes/No buttons whose labels say what the answer means."""
+    return [button(yes, "हां"), button(no, "नहीं")]
+
+
 # ---------------------------------------------------------------------------
 # State
 # ---------------------------------------------------------------------------
@@ -219,7 +224,8 @@ def run_intent(t: Turn, it: str, p: dict, text: str) -> None:
     if it == "cancel":
         t.ctx.update({"person_id": p["id"], "appt_id": appt["id"]})
         t.say(lines.cancel_confirm(p, datetime.fromisoformat(appt["time"]), t.today))
-        t.screen = {"kind": "question", "title": lines.name_place_en(p), "buttons": YES_NO}
+        t.screen = {"kind": "question", "title": lines.name_place_en(p),
+                    "buttons": yes_no("Yes, cancel it", "No, keep it")}
         return t.go("cancel_confirm")
     # move
     hm = parser.parse_time(text)
@@ -264,7 +270,7 @@ def due_list(t: Turn) -> None:
     if items and items[0]["can_start"]:
         t.go("due_offer", keep_ctx=False)
         t.ctx["person_id"] = items[0]["person_id"]
-        t.screen["buttons"] = YES_NO
+        t.screen["buttons"] = yes_no(f"Yes, start with {items[0]['name']}", "Not now")
     else:
         t.go("home", keep_ctx=False)
         t.listen = False
@@ -316,10 +322,11 @@ def merge(base: dict, new: dict) -> dict:
             changed["removed"] = [s for s in before if s in new["negated"]]
         if not base["symptoms"]:
             base.pop("symptoms")
-    for k in ("medicines",):
-        if new.get(k):
-            base.setdefault(k, {}).update(new[k])
-            changed[k] = new[k]
+    if new.get("medicines"):
+        diff = {m: s for m, s in new["medicines"].items() if base.get("medicines", {}).get(m) != s}
+        if diff:
+            base.setdefault("medicines", {}).update(diff)
+            changed["medicines"] = diff
     if new.get("vaccines"):
         added = [v for v in new["vaccines"] if v not in base.get("vaccines", [])]
         if added:
@@ -339,6 +346,8 @@ def capture_text(t: Turn, text: str) -> None:
             return ask_pick(t, cands, {"fields": fields})
         if not cands:
             name = parser.leading_name(text)
+            if parser.parse_time(text) or parser.yes_no(text) or parser.intent(text):
+                name = ""  # "das baje" or "haan" is an answer, not a name
             pending = t.ctx.get("fields", {})
             merge(pending, fields)
             if fields.get("doubtful"):
@@ -348,7 +357,8 @@ def capture_text(t: Turn, text: str) -> None:
                 t.ctx["new_name"] = name
                 t.ctx["new_village"] = people.villages_in(text)
                 t.say(lines.not_found(name))
-                t.screen = {"kind": "question", "title": name, "buttons": YES_NO}
+                t.screen = {"kind": "question", "title": name,
+                            "buttons": yes_no("Yes, add this person", "No, I'll say the name again")}
                 return t.go("add_person")
             if meaningful(pending) or pending.get("doubtful"):
                 t.say(lines.ASK_NAME)
@@ -386,7 +396,8 @@ def continue_capture(t: Turn) -> None:
 
 def confirm_screen(t: Turn, p: dict, f: dict) -> dict:
     return {"kind": "confirm", "title": lines.name_place_en(p), "rows": lines.field_parts_en(f),
-            "buttons": YES_NO + [button("Discard", "रहने दो")]}
+            "buttons": [button("Yes, it's correct", "हां"), button("No, change something", "नहीं"),
+                        button("Discard this visit", "रहने दो")]}
 
 
 def step_capture(t: Turn, text: str) -> None:
@@ -500,6 +511,11 @@ def step_confirm(t: Turn, text: str) -> None:
         return continue_capture(t)
     if new.get("doubtful"):
         f["doubtful"] = new["doubtful"]
+        return continue_capture(t)
+    # Her name plus findings again: she is restating the visit, so it replaces the draft.
+    if len(cands) == 1 and meaningful(new):
+        t.ctx["fields"] = new
+        t.ctx.setdefault("transcript", []).append(text)
         return continue_capture(t)
     if meaningful(new) or new.get("negated"):
         changed = merge(f, new)
@@ -618,7 +634,7 @@ def show_result(t: Turn, level: str, reasons: list[str]) -> None:
     t.ctx["reasons_hi"] = reasons_hi
     if level == "red":
         t.screen["call"] = True
-        t.screen["buttons"] = YES_NO
+        t.screen["buttons"] = yes_no("Yes, need a vehicle", "No vehicle needed")
         t.say(lines.TRANSPORT_ASK)
         return t.go("route")
     t.ctx["ask_transport"] = True
@@ -699,7 +715,7 @@ def step_book(t: Turn, text: str) -> None:
                         phc_en=booking.phc_en(appt["phc"])))
     t.screen = slip_screen(t, p, appt)
     if ask:
-        t.screen["buttons"] = YES_NO
+        t.screen["buttons"] = yes_no("Yes, need a vehicle", "No vehicle needed")
         return t.go("transport_after")
     t.home(t.screen)
 
@@ -858,7 +874,7 @@ def finish_recheck(t: Turn) -> None:
     followup.add_recheck(t.db, p, visit, level, t.now)
     line = lines.recheck_red(reasons) if level == "red" else lines.recheck_yellow(reasons)
     t.say(line)
-    t.screen.update({"text": line, "call": level == "red", "buttons": YES_NO})
+    t.screen.update({"text": line, "call": level == "red", "buttons": yes_no("Yes, find a time today", "No, not now")})
     t.go("recheck_offer")
 
 

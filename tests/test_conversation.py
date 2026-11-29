@@ -243,3 +243,33 @@ def test_natural_sentence_with_new_name():
 
 def test_bp_readings_too_close_together_are_asked_again(v):
     assert v.say("Sunita Devi, BP 150 by 140") == "बीपी 150 बाय 140 सुना। बीपी फिर से बोलिए।"
+
+
+# --- found by clicking every Case A button out of order (29 Nov) -----------------
+
+CASE_A_1 = "Sunita Devi, saatvaan mahina, BP 140 by 90, pairon mein soojan, iron ki goli khatam"
+
+
+def test_restating_the_whole_visit_replaces_the_draft(v):
+    v.say(CASE_A_1)
+    v.say("Nahi, BP 150 by 90")
+    assert v.say(CASE_A_1) == "सुनीता देवी, रामपुर। सातवां महीना। बीपी 140 बाय 90। सूजन। आयरन की गोली चाहिए। सही है?"
+
+
+def test_a_time_on_the_home_screen_is_not_a_new_name(v):
+    said = v.say("Das baje")
+    assert "नया नाम" not in said and v.step != "add_person"
+
+
+def test_buttons_say_what_the_answer_means(v):
+    v.say(CASE_A_1)
+    assert [b["label"] for b in v.reply["screen"]["buttons"]] == [
+        "Yes, it's correct", "No, change something", "Discard this visit"]
+    v.say("haan")
+    assert [b["label"] for b in v.reply["screen"]["buttons"]] == ["Yes, need a vehicle", "No vehicle needed"]
+
+
+def test_no_at_confirm_explains_what_to_do(v):
+    v.say(CASE_A_1)
+    v.say("nahi")
+    assert "BP 150 by 90" in v.reply["say_en"]

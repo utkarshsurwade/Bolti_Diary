@@ -120,7 +120,8 @@ ASK_NAME = Line("किसका विज़िट है? नाम बोल�
 ASK_GROUP = Line("ये गर्भवती महिला हैं, पांच साल से छोटा बच्चा, या कोई और?",
                  "Is this a pregnant woman, a child under five, or someone else?")
 YES_OR_NO = Line("हां या नहीं बोलिए।", "Please say yes or no.")
-WHAT_IS_WRONG = Line("क्या ग़लत है? सही बात बोलिए।", "What is wrong? Say the correct value.")
+WHAT_IS_WRONG = Line("क्या ग़लत है? सही बात बोलिए, जैसे बीपी 150 बाय 90।",
+                     "What is wrong? Say the correct value, for example \"BP 150 by 90\". Or tap Discard to start again.")
 DISCARDED = Line("ठीक है, नहीं लिखा।", "OK, nothing was recorded.")
 SAVED = Line("विज़िट लिख लिया।", "Visit recorded.")
 OK = Line("ठीक है।", "OK.")

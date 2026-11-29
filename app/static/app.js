@@ -68,7 +68,9 @@
   }
 
   // ---------------------------------------------------------------- server
-  async function send(kind, text) {
+  // opts.label: what to show for a tap (the button's English label, not the Hindi sent behind it).
+  // opts.demo: the input came from a demo step; any other input leaves the demo script.
+  async function send(kind, text, opts = {}) {
     if (S.busy) return;
     S.busy = true;
     // Only a spoken answer keeps the conversation hands-free; a tap or typing turns auto-listening off,
@@ -77,7 +79,8 @@
     stopListening();
     stopSpeaking();
     setMic();
-    if (text) showHeard(text);
+    if (!opts.demo) document.querySelectorAll(".steps button.next").forEach((x) => x.classList.remove("next"));
+    if (text) showHeard(opts.label || text, false, opts.demo ? "demo" : kind);
     let data;
     try {
       const res = await fetch("/api/turn", {
@@ -209,7 +212,7 @@
         else interim += r[0].transcript;
       }
       lastInterim = interim;
-      showHeard((finalText + " " + interim).trim(), true);
+      showHeard((finalText + " " + interim).trim(), true, "speech");
     };
     rec.onerror = (e) => {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
@@ -332,7 +335,7 @@
     buttons.replaceChildren(...(screen.buttons || []).map((b) => {
       const label = typeof b === "string" ? b : b.label;
       const text = typeof b === "string" ? b : b.text;
-      return el("button", { type: "button", onclick: () => send("tap", text) }, label);
+      return el("button", { type: "button", onclick: () => send("tap", text, { label }) }, label);
     }));
   }
 
@@ -365,7 +368,7 @@
       }
       btn.append(document.createTextNode(item.line));
       const recheck = item.kinds.some((k) => k.endsWith("_recheck") || k === "missed");
-      btn.addEventListener("click", () => send("tap", recheck ? `${item.name} recheck` : item.name));
+      btn.addEventListener("click", () => send("tap", recheck ? `${item.name} recheck` : item.name, { label: item.name }));
       const li = el("li");
       li.append(btn);
       list.append(li);
@@ -404,10 +407,12 @@
     return d;
   }
 
-  function showHeard(text, interim) {
+  const HEARD_PREFIX = { speech: "You said: ", typed: "You typed: ", tap: "You tapped: ", demo: "Demo step: " };
+
+  function showHeard(text, interim, kind = "speech") {
     const h = $("heard");
     h.hidden = !text;
-    h.textContent = text;
+    h.replaceChildren(el("b", {}, HEARD_PREFIX[kind] || ""), document.createTextNode(text || ""));
     h.style.fontStyle = interim ? "italic" : "normal";
     $("notice").hidden = true;
   }
@@ -523,9 +528,12 @@
       for (const [said, meaning] of c.steps) {
         const b = el("button", { type: "button" });
         b.addEventListener("click", () => {
-          document.querySelectorAll(".steps button.last").forEach((x) => x.classList.remove("last"));
+          document.querySelectorAll(".steps button.last, .steps button.next").forEach((x) => x.classList.remove("last", "next"));
           b.classList.add("done", "last");
-          send("typed", said);
+          // Point at the step to tap next, so the case is easy to follow in order.
+          const nextLi = b.parentElement.nextElementSibling;
+          if (nextLi) nextLi.querySelector("button").classList.add("next");
+          send("typed", said, { demo: true });
           // On a phone the app card is above the steps: bring the answer into view.
           if (!window.matchMedia("(min-width: 980px)").matches) {
             $("card").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -613,7 +621,7 @@
       resetArmed = false;
       e.target.textContent = "Clear all data";
       S.state = null; S.dayOffset = 0; S.log = [];
-      document.querySelectorAll(".steps button").forEach((x) => x.classList.remove("done", "last"));
+      document.querySelectorAll(".steps button").forEach((x) => x.classList.remove("done", "last", "next"));
       store.set(OFFSET_KEY, 0); store.set(LOG_KEY, []);
       showDay(); showLog();
       send("reset", "");

@@ -75,6 +75,12 @@ def main() -> None:
 
     index_path = speech.AUDIO_DIR / "index.json"
     index = json.loads(index_path.read_text(encoding="utf-8")) if index_path.exists() else {}
+    stale = [t for t in index if t not in wanted]
+    if stale and not args.dry_run:
+        for text in stale:  # lines the app no longer says
+            (speech.AUDIO_DIR / index.pop(text)).unlink(missing_ok=True)
+        index_path.write_text(json.dumps(index, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
+        print(f"removed {len(stale)} stale clip(s)")
     todo = [t for t in wanted if t not in index]
     print(f"{len(wanted)} lines, {len(todo)} to record, {sum(len(t) for t in todo)} characters "
           f"(voice {speech.TTS_MODEL} / {speech.TTS_SPEAKER})")
