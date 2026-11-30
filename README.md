@@ -93,6 +93,12 @@ See [architecture.md](architecture.md) for the full design.
 
 **The check rules are samples for a prototype, not medical guidance.** Before any pilot they must be replaced by the official protocols ASHAs are trained on and reviewed by a medical officer. The app never names a disease or a medicine; it only says how soon to go to the PHC. The app's voice is AI-generated (Sarvam Bulbul).
 
+## What comes next
+
+- **An LLM for understanding.** Today the app understands speech with our own rules. Next, an LLM will handle free-form sentences the rules cannot read, so the ASHA can speak naturally. Every value it returns will still be range-checked and read back before it is saved.
+- **More languages.** Hindi and Hinglish today; next, other Indian languages and dialects, so the same conversation works for ASHAs across states.
+- **A trial with real ASHAs**, then an 8-week pilot with 20.
+
 ## Project layout
 
 ```
