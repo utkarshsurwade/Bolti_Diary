@@ -1,5 +1,7 @@
 # Bolti Diary
 
+[![A talking diary saying "I've got a lot to say!"](docs/cover.jpg)](https://youtu.be/HUm8k5B4ous)
+
 **Didi bole, diary likhe.** (Didi speaks, the diary writes.)
 
 Bolti Diary is a voice-first phone web app for ASHA workers, India's village health workers. At a home visit she says what she found, in Hindi or mixed Hindi and English. The app reads it back, asks the danger-sign questions aloud, says how urgent it is, books the visit at the Primary Health Centre (PHC) by voice, and writes the diary entry and referral slip for her. The next morning it reads out her due list, rechecks high-risk people, and flags anyone who missed the PHC to her supervisor (the ANM).
