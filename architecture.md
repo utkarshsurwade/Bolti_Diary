@@ -335,7 +335,7 @@ docs/
 
 | Decision | Why | Cost |
 |---|---|---|
-| Rule-based parser, no LLM | Cannot invent a value; no key; instant; testable | Misses phrasings outside its word lists, which are then asked again |
+| Rule-based parser first | Cannot invent a value; no key; instant; testable | Misses phrasings outside its word lists, which are then asked again (an LLM is planned for these, see section 18) |
 | Sarvam Saaras when a key is set, Chrome's recognition with no key | Chrome's is the only engine that works with no key on the organisers' copy; Saaras is more accurate with Hindi names and numbers and works in any browser | Two listening paths to keep working; Chrome's sends audio to Google and Saaras to Sarvam |
 | Recorded Bulbul clips first | Same natural voice on every phone, no key at run time | New sentences need the key or fall back to the device voice |
 | Stateless server, data in the browser | No patient data on the server; restarts lose nothing | The browser sends the whole state each turn (a few kilobytes) |
@@ -345,7 +345,7 @@ docs/
 ## 18. Open items
 
 - A voice test on an Android phone over HTTPS (it needs the live link).
-- Whether to add an optional LLM fallback for sentences the rules cannot read. If added, it runs on the server, only when its key is set, and its output goes through the same range checks and read-back.
+- Planned: an LLM for sentences the rules cannot read. It runs on the server, only when its key is set, and its output goes through the same range checks and read-back. Without the key the app works as it does today.
 
 Settled since the design: the voice is Bulbul v4 Flash, "Ritu" (medical style); Sarvam Saaras is built and is the default listener when a key is set.
 

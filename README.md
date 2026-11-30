@@ -68,7 +68,7 @@ Phone browser                             Python server (FastAPI)
                                             /api/stt       Sarvam Saaras (key)
 ```
 
-- **Rule-based understanding, no LLM.** It cannot invent a value. Every value is read back before anything is saved or checked, and readings outside sane ranges are asked again.
+- **Rule-based understanding today.** The rules cannot invent a value. Every value is read back before anything is saved or checked, and readings outside sane ranges are asked again. An LLM is planned for sentences the rules cannot read; it will be optional, and what it returns will go through the same checks and read-back.
 - **The server keeps no patient data.** People and visits live in the phone's browser and travel with each request.
 - **Every paid service has a free fallback**, so the app runs on the organisers' copy with no keys.
 
