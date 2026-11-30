@@ -7,4 +7,9 @@ services:
       PORT: "3000"
       # Optional. Without it the app uses recorded clips and Chrome's speech recognition.
       SARVAM_API: ${SARVAM_API:-}
+      # Optional overrides for the Sarvam voice and recognition; see .env.example.
+      BULBUL_MODEL: ${BULBUL_MODEL:-bulbul:v4-flash}
+      BULBUL_SPEAKER: ${BULBUL_SPEAKER:-ritu_hi_medical}
+      SAARAS_MODEL: ${SAARAS_MODEL:-saaras:v4}
+      SAARAS: ${SAARAS:-1}
     restart: unless-stopped
