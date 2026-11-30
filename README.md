@@ -8,6 +8,8 @@ Bolti Diary is a voice-first phone web app for ASHA workers, India's village hea
 
 Built for **Build for Bharat** (Scaler × Wispr Flow), theme: Healthcare access.
 
+**Demo video (under 3 minutes):** https://youtu.be/HUm8k5B4ous
+
 ## Run it
 
 ```bash
